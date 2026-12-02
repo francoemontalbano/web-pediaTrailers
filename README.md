@@ -1,0 +1,67 @@
+# pediaTrailers
+
+pediaTrailers es un proyecto que hice en el terciario para descubrir películas y series, mirar tráilers y guardar favoritos. El catálogo se consulta en TMDB. Las cuentas, los comentarios y los favoritos se guardan en una base de datos local.
+
+## Qué podés hacer
+
+- Ver las tendencias del día y buscar por título con sugerencias mientras escribís.
+- Explorar películas y series por género y consultar el Top 10 de cada tipo.
+- Consultar los estrenos recientes y próximos en cines de Argentina, una semana por vez.
+- Abrir la ficha de un título para ver el tráiler, la sinopsis, el reparto, las imágenes y las plataformas de streaming informadas para Argentina.
+- Entrar como invitado o crear una cuenta con confirmación de contraseña.
+- Con una cuenta, dejar comentarios y guardar o quitar favoritos. Podés deshacer la última eliminación, buscar en tu lista y ordenarla por título o por fecha de guardado.
+
+## Herramientas del proyecto
+
+| Herramienta | Para qué se usa |
+| --- | --- |
+| HTML, CSS y JavaScript | Pantallas adaptables, filtros, búsqueda con sugerencias y actualización de favoritos desde las tarjetas. JavaScript usa módulos nativos y la API Fetch. |
+| Bootstrap 4.5.2, jQuery y Popper.js | Componentes de interfaz y ventanas de inicio de sesión y registro. |
+| SweetAlert2 | Mensajes al enviar comentarios. |
+| Google Fonts | Tipografías DM Sans y Outfit. |
+| PHP 8.2 | Páginas, sesiones, registro, contraseñas con hash y operaciones de la biblioteca. Usa las extensiones `mysqli`, `mbstring` y `curl`. |
+| MariaDB | Almacena usuarios, contraseñas, comentarios y favoritos. |
+| TMDB | Provee el catálogo, las imágenes, las puntuaciones, los estrenos y los datos de plataformas de streaming. |
+| YouTube | Reproduce los tráilers encontrados en TMDB mediante un reproductor integrado. |
+| XAMPP | Entorno local de Windows con PHP, MariaDB, Apache y phpMyAdmin. Apache sirve la app si elegís correrla desde `htdocs`. |
+
+## Cómo correrlo en Windows
+
+Se probó con XAMPP, PHP **8.2.12** y MariaDB **10.4.32**. Para el catálogo, los tráilers y los recursos que se cargan desde CDN hace falta conexión a Internet. El proyecto se ejecuta directamente con PHP y el navegador, sin un paso de compilación.
+
+1. Instalá XAMPP y arrancá **MySQL** en su panel de control. El servicio aparece con ese nombre aunque el motor incluido es MariaDB. Para instalar XAMPP con WinGet, ejecutá este comando en PowerShell.
+
+   ```powershell
+   winget install --id ApacheFriends.Xampp.8.2 -e --source winget
+   ```
+
+2. Abrí PowerShell en la carpeta que contiene [pelispedialogin.sql](pelispedialogin.sql). Con estos comandos creás la base e importás el respaldo.
+
+   ```powershell
+   & C:\xampp\mysql\bin\mysql.exe --host=127.0.0.1 --user=root -e 'CREATE DATABASE pelispedialogin CHARACTER SET utf8mb4'
+   $dump = (Resolve-Path .\pelispedialogin.sql).Path
+   $import = Start-Process C:\xampp\mysql\bin\mysql.exe -ArgumentList '--host=127.0.0.1','--user=root','--default-character-set=utf8mb4','pelispedialogin' -RedirectStandardInput $dump -NoNewWindow -PassThru -Wait
+   if ($import.ExitCode -ne 0) { throw 'Falló la importación de la base de datos' }
+   ```
+
+   También podés arrancar **Apache**, entrar a phpMyAdmin en `http://localhost/phpmyadmin/`, crear la base `pelispedialogin` e importar el archivo desde la pestaña **Importar**. Hacé la importación inicial sobre una base vacía. El respaldo incluye datos de ejemplo.
+
+3. Desde la misma carpeta, levantá el servidor local con este comando.
+
+   ```powershell
+   & C:\xampp\php\php.exe -c C:\xampp\php\php.ini -S 127.0.0.1:8000
+   ```
+
+4. Abrí `http://127.0.0.1:8000/pages/login.php`. Podés elegir **Continuar como invitado** o crear una cuenta para usar comentarios y favoritos.
+
+### Configuración local
+
+- La app espera la base `pelispedialogin` en `127.0.0.1:3306`, con el usuario `root` y contraseña vacía, como en la configuración local de XAMPP usada en la prueba.
+- Las consultas a TMDB usan la clave configurada en [catalogo.js](pages/catalogo.js). Si cambiás de clave, revisá también [resultados.php](pages/resultados.php), los scripts [detalle-pelicula.js](pages/detalle-pelicula.js) y [detalle-serie.js](pages/detalle-serie.js), y los archivos [favoritos.php](pages/favoritos.php) y [favoritos-serie.php](pages/favoritos-serie.php).
+
+## Archivos principales
+
+- [pages/](pages/) contiene las pantallas y las operaciones del servidor.
+- [css/](css/) contiene los estilos. [pedia.css](css/pedia.css) reúne los estilos compartidos.
+- [img/](img/) contiene las imágenes locales.
+- [pelispedialogin.sql](pelispedialogin.sql) permite crear las tablas y cargar los datos de ejemplo.
