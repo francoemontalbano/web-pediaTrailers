@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . "/base.php";
 session_start();
 if (($_SESSION['loggedin'] ?? false) !== true) {
     header('Location: login.php');
@@ -32,7 +33,7 @@ $token = $_SESSION['favorite_token'] ?? '';
 session_write_close();
 
 if ($userId) {
-    $conn = new mysqli('127.0.0.1', 'root', '', 'pelispedialogin');
+    $conn = new mysqli('127.0.0.1', 'root', '', PEDIA_DB_NAME);
     $conn->set_charset('utf8mb4');
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $mediaId = filter_input(INPUT_POST, 'mediaId', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);

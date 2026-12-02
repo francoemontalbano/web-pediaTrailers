@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . "/base.php";
 session_start();
 
 // Verifico si el usuario ha iniciado sesión
@@ -47,7 +48,7 @@ if (!isset($_SESSION['loggedin']) || $_SESSION['loggedin'] !== true) {
           <button type="button" data-filter="tv" aria-pressed="false">Series</button>
         </div>
       </div>
-      <p class="catalog-status" id="catalog-status" role="status">Cargando tendencias…</p>
+      <div class="catalog-status" id="catalog-status" role="status">Cargando tendencias…</div>
       <div class="poster-grid" id="movie-posters"></div>
     </section>
   </main>

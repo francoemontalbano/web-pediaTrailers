@@ -1,4 +1,4 @@
-import { tmdb, element, titleOf, yearOf, scoreOf, votesOf, detailLink, coverFor, selectType } from './catalogo.js';
+import { tmdb, element, titleOf, yearOf, scoreOf, votesOf, detailLink, coverFor, selectType, showRequestError } from './catalogo.js';
 import { saveButton } from './guardar.js';
 
 const buttons = [...document.querySelectorAll('[data-type]')];
@@ -49,7 +49,7 @@ async function showRanking(type) {
     status.hidden = items.length > 0;
     status.textContent = 'No hay títulos disponibles para este ranking.';
   } catch {
-    if (current === request) status.textContent = 'No se pudo cargar el ranking. Volvé a seleccionar Películas o Series para reintentar.';
+    if (current === request) showRequestError(status, 'No se pudo cargar el ranking.', () => showRanking(type));
   }
 }
 

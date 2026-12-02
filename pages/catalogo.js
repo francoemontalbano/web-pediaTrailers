@@ -7,7 +7,11 @@ export async function tmdb(path, params = {}) {
   const response = await fetch('https://api.themoviedb.org/3/' + path + '?' + query, {
     signal: AbortSignal.timeout(8000),
   });
-  if (!response.ok) throw new Error('TMDB no está disponible');
+  if (!response.ok) {
+    const error = new Error('TMDB no está disponible');
+    error.status = response.status;
+    throw error;
+  }
   return response.json();
 }
 
@@ -16,6 +20,14 @@ export function element(tag, className, value) {
   if (className) node.className = className;
   if (value !== undefined) node.textContent = value;
   return node;
+}
+
+export function showRequestError(status, message, retry) {
+  const button = element('button', 'btn btn-outline-light', 'Reintentar');
+  button.type = 'button';
+  button.onclick = retry;
+  status.hidden = false;
+  status.replaceChildren(element('span', '', message), ' ', button);
 }
 
 export function titleOf(item) {

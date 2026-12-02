@@ -238,6 +238,7 @@ a.poster-card { color: var(--text); min-width: 0; text-decoration: none; }
 .auth-card .auth-submit, .auth-card .auth-guest { width: 100%; }
 .auth-card p { margin: 1.25rem 0; }
 .auth-card .auth-guest { margin-top: .2rem; }
+.auth-card .auth-submit + .auth-guest { margin-top: .65rem; }
 
 @media (max-width: 1050px) {
   .pedia-nav { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; padding: .85rem 0 .55rem; gap: .65rem 1rem; min-height: unset; }
@@ -409,6 +410,10 @@ a.ranking-link:hover { border-color: var(--accent); }
 }
 .detail-trailer iframe { width: 100%; height: 100%; border: 0; }
 .detail-trailer p { margin: 0; }
+.detail-trailer-message { margin: 1rem; padding: .75rem; border-radius: 9px; background: var(--bg); text-align: center; }
+.detail-trailer-message .btn { margin-top: .55rem; }
+.detail-trailer-links { margin: .45rem 0 0; text-align: right; font-size: .85rem; }
+.pedia-app .detail-play { box-shadow: 0 6px 30px #0009; }
 .detail-page .section { width: 100%; margin-inline: 0; }
 
 .library-tools { display: flex; flex-wrap: wrap; align-items: end; gap: .6rem; margin: 0 0 1rem; }

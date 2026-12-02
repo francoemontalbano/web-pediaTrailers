@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . "/base.php";
 session_start();
 if (($_SESSION['loggedin'] ?? false) !== true) {
     header('Location: login.php');
@@ -37,7 +38,7 @@ if (($_SESSION['loggedin'] ?? false) !== true) {
   </div>
   <section aria-labelledby="genre-title">
     <h2 id="genre-title">Películas</h2>
-    <p id="genre-status" role="status" class="catalog-status">Cargando géneros…</p>
+    <div id="genre-status" role="status" class="catalog-status">Cargando géneros…</div>
     <div id="genre-results" class="poster-grid"></div>
     <button id="genre-more" class="btn btn-outline-light" type="button" hidden>Cargar más</button>
   </section>

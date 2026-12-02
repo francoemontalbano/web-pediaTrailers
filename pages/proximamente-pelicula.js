@@ -1,4 +1,4 @@
-import { tmdb, element, titleOf, detailLink, coverFor, selectType } from './catalogo.js';
+import { tmdb, element, titleOf, detailLink, coverFor, selectType, showRequestError } from './catalogo.js';
 import { saveableCard } from './guardar.js';
 
 const buttons = [...document.querySelectorAll('[data-type]')];
@@ -102,9 +102,7 @@ async function loadWeek(view, week) {
     render(view, week);
   } catch {
     if (current !== request) return;
-    status.textContent = 'No se pudieron cargar los estrenos.';
-    more.textContent = 'Reintentar';
-    more.hidden = false;
+    showRequestError(status, 'No se pudieron cargar los estrenos.', () => loadWeek(view, week));
   }
 }
 

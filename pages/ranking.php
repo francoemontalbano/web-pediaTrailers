@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . "/base.php";
 session_start();
 if (($_SESSION['loggedin'] ?? false) !== true) {
     header('Location: login.php');
@@ -26,7 +27,7 @@ if (($_SESSION['loggedin'] ?? false) !== true) {
   </div>
   <section aria-labelledby="ranking-title">
     <h2 id="ranking-title">Top 10 de películas</h2>
-    <p id="ranking-status" class="catalog-status" role="status">Cargando ranking…</p>
+    <div id="ranking-status" class="catalog-status" role="status">Cargando ranking…</div>
     <ol id="ranking-list" class="ranking-list"></ol>
   </section>
 </main>

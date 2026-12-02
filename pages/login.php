@@ -1,13 +1,14 @@
 <?php
+require_once __DIR__ . "/base.php";
 $servername = "127.0.0.1";
 $username = "root";
 $password = "";
-$dbname = "pelispedialogin";
+$dbname = PEDIA_DB_NAME;
 $conn = new mysqli($servername, $username, $password, $dbname);
 
 
-if (isset($_COOKIE['usuario_invitado'])) {
-  setcookie('usuario_invitado', '', time() - 3600, '/');
+if (isset($_COOKIE[PEDIA_GUEST_COOKIE])) {
+  setcookie(PEDIA_GUEST_COOKIE, '', time() - 3600, '/');
 }
 
 // Iniciar sesión solo si no hay una sesión iniciada
@@ -46,9 +47,9 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                 session_start();
 
                 // Elimino la cookie de usuario invitado si existe
-                if (isset($_COOKIE['usuario_invitado'])) {
-                    unset($_COOKIE['usuario_invitado']);
-                    setcookie('usuario_invitado', null, -1, '/');
+                if (isset($_COOKIE[PEDIA_GUEST_COOKIE])) {
+                    unset($_COOKIE[PEDIA_GUEST_COOKIE]);
+                    setcookie(PEDIA_GUEST_COOKIE, null, -1, '/');
                 }
 
                 // Iniciar sesión y redirigir al inicio
@@ -71,9 +72,9 @@ if (isset($_POST["iniciar_sesion_invitado"])) {
     session_start();
 
     // Eliminar la cookie de usuario invitado si existe
-    if (isset($_COOKIE['usuario_invitado'])) {
-        unset($_COOKIE['usuario_invitado']);
-        setcookie('usuario_invitado', null, -1, '/');
+    if (isset($_COOKIE[PEDIA_GUEST_COOKIE])) {
+        unset($_COOKIE[PEDIA_GUEST_COOKIE]);
+        setcookie(PEDIA_GUEST_COOKIE, null, -1, '/');
     }
 
     // Genero un identificador unico para el usuario invitado
@@ -84,7 +85,7 @@ if (isset($_POST["iniciar_sesion_invitado"])) {
     $_SESSION["loggedin"] = true; // Variable para verificar inicio de sesión
 
     // Establezco la cookie con el identificador del usuario invitado
-    setcookie("usuario_invitado", $usuario_invitado_id, time() + 3600, "/");
+    setcookie(PEDIA_GUEST_COOKIE, $usuario_invitado_id, time() + 3600, "/");
 
     // Redirigir al inicio
     header("Location: index.php");
@@ -116,7 +117,8 @@ if (isset($_POST["iniciar_sesion_invitado"])) {
         <label for="auth-user">Usuario</label><input id="auth-user" type="text" name="username" autocomplete="username">
         <label for="auth-password">Contraseña</label><input id="auth-password" type="password" name="password" autocomplete="current-password">
         <button class="btn btn-primary auth-submit" type="submit">Iniciar sesión</button>
-        <p>¿No tienes una cuenta? <a href="registro.php" class="guest-link">Regístrate aquí</a></p><button type="submit" class="btn btn-outline-light auth-guest" name="iniciar_sesion_invitado">Continuar como invitado</button>
+        <button type="submit" class="btn btn-outline-light auth-guest" name="iniciar_sesion_invitado">Continuar como invitado</button>
+        <p>¿No tienes una cuenta? <a href="registro.php" class="guest-link">Regístrate aquí</a></p>
       </form>
     </div>
   </div>

@@ -1,4 +1,4 @@
-import { tmdb, titleOf, yearOf, element } from './catalogo.js';
+import { tmdb, titleOf, yearOf, element, showRequestError } from './catalogo.js';
 import { saveButton } from './guardar.js';
 
 export function showDetails(type, item) {
@@ -29,29 +29,58 @@ export function showDetails(type, item) {
   showTrailer(type, item);
 }
 
+function exploreLink() {
+  const link = element('a', 'btn btn-outline-light', 'Volver a explorar');
+  link.href = 'index.php#tendencias';
+  return link;
+}
+
+export function showDetailError(error) {
+  document.querySelector('.detail-hero h1').textContent = error.status === 404 ? 'Título no encontrado' : 'No pudimos cargar la ficha';
+  const status = document.querySelector('.detail-synopsis');
+  if (error.status === 404) status.replaceChildren(exploreLink());
+  else showRequestError(status, 'Probá cargar la ficha de nuevo.', () => location.reload());
+  document.querySelector('.detail-media').hidden = true;
+  document.querySelectorAll('.detail-page > .section').forEach(section => { section.hidden = true; });
+}
+
 async function showTrailer(type, item) {
   const container = document.querySelector('.detail-trailer');
-  const status = element('p', '', 'Buscando tráiler…');
+  const status = element('div', 'detail-trailer-message', 'Buscando tráiler…');
+  status.setAttribute('role', 'status');
   container.replaceChildren(status);
+  const footer = document.querySelector('.detail-trailer-links');
+  footer.hidden = true;
+  if (item.backdrop_path) container.style.backgroundImage = 'linear-gradient(#10111533, #101115b3), url("https://image.tmdb.org/t/p/w780' + item.backdrop_path + '")';
   const path = type + '/' + item.id + '/videos';
   const findTrailer = data => data.results?.find(video =>
     video.site === 'YouTube' && video.type === 'Trailer' && /^[\w-]{11}$/.test(video.key));
-  const english = tmdb(path, { language: 'en-US' }).catch(() => null);
-  let trailer;
-  try {
-    trailer = findTrailer(await tmdb(path, { language: 'es-ES' }));
-  } catch {
-    // La versión en inglés puede estar disponible.
-  }
-  if (!trailer) trailer = findTrailer(await english || {});
+  const responses = await Promise.allSettled(['es-ES', 'en-US'].map(language => tmdb(path, { language })));
+  const trailer = responses.map(response => response.status === 'fulfilled' ? findTrailer(response.value) : null).find(Boolean);
   if (!trailer) {
-    status.textContent = 'Tráiler no disponible.';
-    if (item.backdrop_path) container.style.backgroundImage = 'linear-gradient(#10111566, #101115cc), url("https://image.tmdb.org/t/p/w780' + item.backdrop_path + '")';
+    if (responses.some(response => response.status === 'rejected')) {
+      showRequestError(status, 'No pudimos cargar el tráiler.', () => showTrailer(type, item));
+    } else {
+      status.replaceChildren(element('p', '', 'Este título no tiene un tráiler disponible en TMDB.'), exploreLink());
+    }
     return;
   }
-  const frame = element('iframe');
-  frame.src = 'https://www.youtube-nocookie.com/embed/' + trailer.key + '?rel=0&cc_lang_pref=es';
-  frame.title = 'Tráiler de ' + titleOf(item);
-  frame.allowFullscreen = true;
-  container.replaceChildren(frame);
+  const play = element('button', 'btn btn-primary detail-play', '▶  Ver tráiler');
+  play.type = 'button';
+  play.onclick = () => {
+    const frame = element('iframe');
+    frame.src = 'https://www.youtube-nocookie.com/embed/' + trailer.key + '?autoplay=1&rel=0&cc_lang_pref=es';
+    frame.title = 'Tráiler de ' + titleOf(item);
+    frame.allow = 'autoplay; encrypted-media; picture-in-picture';
+    frame.allowFullscreen = true;
+    container.replaceChildren(frame);
+    frame.focus();
+  };
+  const youtube = element('a', '', 'Ver en YouTube');
+  youtube.href = 'https://www.youtube.com/watch?v=' + trailer.key;
+  youtube.target = '_blank';
+  youtube.rel = 'noopener noreferrer';
+  footer.replaceChildren(youtube);
+  footer.hidden = false;
+  container.replaceChildren(play);
 }

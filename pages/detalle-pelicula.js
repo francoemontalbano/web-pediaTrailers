@@ -1,4 +1,4 @@
-import { showDetails } from './detalle-ui.js';
+import { showDetails, showDetailError } from './detalle-ui.js';
 // Obtengo el ID del medio (película o serie) de la URL
 const urlParams = new URLSearchParams(window.location.search);
 const mediaId = urlParams.get('id');
@@ -125,7 +125,7 @@ function getStreamingPlatformsInArgentina(mediaType, mediaId, apiKey) {
 // Realizar la solicitud a la API de themoviedb para obtener los detalles de la película
 fetch(movieUrl, { signal: AbortSignal.timeout(8000) })
   .then(response => {
-    if (!response.ok) throw new Error('Ficha no disponible');
+    if (!response.ok) throw Object.assign(new Error('Ficha no disponible'), { status: response.status });
     return response.json();
   })
   .then(mediaData => {
@@ -232,8 +232,7 @@ fetch(movieUrl, { signal: AbortSignal.timeout(8000) })
   .catch(error => {
     // Manejo de errores en caso de que la solicitud falle
     console.error('Error:', error);
-    document.querySelector(".detail-hero h1").textContent = "Ficha no disponible";
-    document.querySelector(".detail-trailer").textContent = "Volvé a intentar en unos minutos.";
+    showDetailError(error);
   });
 
 

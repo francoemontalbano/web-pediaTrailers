@@ -2,6 +2,20 @@
 
 pediaTrailers es un proyecto que hice en el terciario para descubrir películas y series, mirar tráilers y guardar favoritos. El catálogo se consulta en TMDB. Las cuentas, los comentarios y los favoritos se guardan en una base de datos local.
 
+## Capturas
+
+### Portada
+
+![Portada de pediaTrailers con una película destacada y las tendencias del día](docs/capturas/portada.jpg)
+
+### Ficha de una película
+
+![Ficha de Dune: Parte dos con sinopsis, tráiler y plataformas](docs/capturas/ficha.jpg)
+
+### Favoritos
+
+![Biblioteca de favoritos con portadas de películas y series de muestra](docs/capturas/favoritos.jpg)
+
 ## Qué podés hacer
 
 - Ver las tendencias del día y buscar por título con sugerencias mientras escribís.
@@ -44,7 +58,7 @@ Se probó con XAMPP, PHP **8.2.12** y MariaDB **10.4.32**. Para el catálogo, lo
    if ($import.ExitCode -ne 0) { throw 'Falló la importación de la base de datos' }
    ```
 
-   También podés arrancar **Apache**, entrar a phpMyAdmin en `http://localhost/phpmyadmin/`, crear la base `pelispedialogin` e importar el archivo desde la pestaña **Importar**. Hacé la importación inicial sobre una base vacía. El respaldo incluye datos de ejemplo.
+   También podés arrancar **Apache**, entrar a phpMyAdmin en `http://localhost/phpmyadmin/`, crear la base `pelispedialogin` e importar el archivo desde la pestaña **Importar**. El archivo crea las tablas en una base vacía, sin cuentas, comentarios ni favoritos.
 
 3. Desde la misma carpeta, levantá el servidor local con este comando.
 
@@ -54,9 +68,20 @@ Se probó con XAMPP, PHP **8.2.12** y MariaDB **10.4.32**. Para el catálogo, lo
 
 4. Abrí `http://127.0.0.1:8000/pages/login.php`. Podés elegir **Continuar como invitado** o crear una cuenta para usar comentarios y favoritos.
 
+### Demo con una base separada
+
+Si ya tenés la app en uso y querés probarla con una base limpia, creá una base llamada `pelispedialogin_demo` e importá [pelispedialogin.sql](pelispedialogin.sql) allí. Cambiá el nombre de la base en los comandos del paso 2 o elegí esa base en phpMyAdmin. Luego abrí otra ventana de PowerShell en la carpeta del proyecto y ejecutá lo siguiente.
+
+```powershell
+$env:PEDIA_DB_NAME = 'pelispedialogin_demo'
+& C:\xampp\php\php.exe -c C:\xampp\php\php.ini -S 127.0.0.1:8001
+```
+
+Abrí `http://127.0.0.1:8001/pages/login.php` y elegí **Continuar como invitado**. Para probar Favoritos y comentarios, creá una cuenta en la demo.
+
 ### Configuración local
 
-- La app espera la base `pelispedialogin` en `127.0.0.1:3306`, con el usuario `root` y contraseña vacía, como en la configuración local de XAMPP usada en la prueba.
+- La app espera la base `pelispedialogin` en `127.0.0.1:3306`, con el usuario `root` y contraseña vacía, como en la configuración local de XAMPP usada en la prueba. Podés elegir otra base con `PEDIA_DB_NAME`.
 - Las consultas a TMDB usan la clave configurada en [catalogo.js](pages/catalogo.js). Si cambiás de clave, revisá también [resultados.php](pages/resultados.php), los scripts [detalle-pelicula.js](pages/detalle-pelicula.js) y [detalle-serie.js](pages/detalle-serie.js), y los archivos [favoritos.php](pages/favoritos.php) y [favoritos-serie.php](pages/favoritos-serie.php).
 
 ## Archivos principales
@@ -64,4 +89,4 @@ Se probó con XAMPP, PHP **8.2.12** y MariaDB **10.4.32**. Para el catálogo, lo
 - [pages/](pages/) contiene las pantallas y las operaciones del servidor.
 - [css/](css/) contiene los estilos. [pedia.css](css/pedia.css) reúne los estilos compartidos.
 - [img/](img/) contiene las imágenes locales.
-- [pelispedialogin.sql](pelispedialogin.sql) permite crear las tablas y cargar los datos de ejemplo.
+- [pelispedialogin.sql](pelispedialogin.sql) crea las tablas para una instalación limpia.

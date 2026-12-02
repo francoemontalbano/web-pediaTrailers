@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . "/base.php";
 $currentPage = basename($_SERVER['SCRIPT_NAME']);
 $navigation = [
     'index.php' => 'Inicio',
@@ -7,7 +8,7 @@ $navigation = [
     'generos.php' => 'Géneros',
     'misfavoritos.php' => 'Favoritos',
 ];
-$sessionLabel = isset($_COOKIE['usuario_invitado']) ? 'Iniciar sesión' : 'Cerrar sesión';
+$sessionLabel = isset($_COOKIE[PEDIA_GUEST_COOKIE]) ? 'Iniciar sesión' : 'Cerrar sesión';
 ?>
 <header class="pedia-header">
   <nav class="pedia-nav" aria-label="Navegación principal">

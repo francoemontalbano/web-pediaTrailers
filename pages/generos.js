@@ -1,4 +1,4 @@
-import { tmdb, element, titleOf, yearOf, scoreOf, detailLink, coverFor, selectType } from './catalogo.js';
+import { tmdb, element, titleOf, yearOf, scoreOf, detailLink, coverFor, selectType, showRequestError } from './catalogo.js';
 import { saveableCard } from './guardar.js';
 
 const buttons = [...document.querySelectorAll('[data-type]')];
@@ -52,9 +52,7 @@ async function showResults(append = false) {
     more.textContent = 'Cargar más';
   } catch {
     if (current !== request) return;
-    status.textContent = 'No se pudieron cargar los títulos.';
-    more.hidden = false;
-    more.textContent = 'Reintentar';
+    showRequestError(status, 'No se pudieron cargar los títulos.', () => showResults(append));
   }
 }
 
@@ -87,7 +85,7 @@ async function showGenres(nextType) {
     genre.disabled = false;
     showResults();
   } catch {
-    if (current === request) status.textContent = 'No se pudieron cargar los géneros. Volvé a seleccionar el tipo de contenido para reintentar.';
+    if (current === request) showRequestError(status, 'No se pudieron cargar los géneros.', () => showGenres(nextType));
   }
 }
 

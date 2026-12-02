@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . "/base.php";
 session_start();
 
 // Verifico si el usuario ha iniciado sesión
@@ -8,7 +9,7 @@ if (!isset($_SESSION['loggedin']) || $_SESSION['loggedin'] !== true) {
 }
 
 // Verifico si existe la cookie de usuario invitado
-if (isset($_COOKIE['usuario_invitado'])) {
+if (isset($_COOKIE[PEDIA_GUEST_COOKIE])) {
     // Si es usuario invitado, mostrar el botón con el texto adecuado
     $cerrarSesionTexto = 'Cerrar sesión de Invitado e Iniciar sesión';
     $cerrarSesionEnlace = 'login.php'; 
@@ -52,7 +53,9 @@ if (isset($_COOKIE['usuario_invitado'])) {
   ?>
     <p>Resultados para <strong><?= htmlspecialchars($searchTerm, ENT_QUOTES, 'UTF-8') ?></strong></p>
     <?php if (!is_array($data)): ?>
-      <p class="catalog-status" role="status">No pudimos conectar con TMDB. Volvé a intentar la búsqueda.</p>
+      <p class="catalog-status" role="status">No pudimos cargar los resultados.
+        <a class="btn btn-outline-light" href="?<?= htmlspecialchars(http_build_query(['searchTerm' => $searchTerm]), ENT_QUOTES, 'UTF-8') ?>">Reintentar</a>
+      </p>
     <?php elseif (!$results): ?>
       <p class="catalog-status" role="status">No se encontraron películas ni series.</p>
     <?php else: ?>

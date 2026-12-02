@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . "/base.php";
 session_start();
 
 if (!isset($_SESSION['loggedin']) || $_SESSION['loggedin'] !== true) {
@@ -15,7 +16,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     $servername = "127.0.0.1";
     $username = "root";
     $password = "";
-    $dbname = "pelispedialogin";
+    $dbname = PEDIA_DB_NAME;
 
     $conn = new mysqli($servername, $username, $password, $dbname);
 

@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . "/base.php";
 session_start();
 
 // Verifico si el usuario ha iniciado sesión
@@ -8,7 +9,7 @@ if (!isset($_SESSION['loggedin']) || $_SESSION['loggedin'] !== true) {
 }
 
 // Verifico si existe la cookie de usuario invitado
-if (isset($_COOKIE['usuario_invitado'])) {
+if (isset($_COOKIE[PEDIA_GUEST_COOKIE])) {
     // Si es usuario invitado, mostrar el botón con el texto adecuado
     $cerrarSesionTexto = 'Cerrar sesión de Invitado e Iniciar sesión';
     $cerrarSesionEnlace = 'login.php'; 
@@ -45,7 +46,7 @@ if (isset($_COOKIE['usuario_invitado'])) {
         <p class="detail-genres"></p>
         <div id="favoriteForm"></div>
       </div>
-      <div class="detail-trailer" aria-label="Tráiler"><p>Cargando tráiler…</p></div>
+      <div class="detail-media"><div class="detail-trailer" aria-label="Tráiler"><p>Cargando tráiler…</p></div><p class="detail-trailer-links" hidden></p></div>
     </section>
 
   <div class="container section">
