@@ -1,50 +1,15 @@
+import { showDetails } from './detalle-ui.js';
 // Obtengo el ID del medio (película o serie) de la URL
 const urlParams = new URLSearchParams(window.location.search);
 const mediaId = urlParams.get('id');
-const mediaType = urlParams.get('type'); 
 
 // Obtengo los elementos del botón "Agregar a Favoritos" y "Eliminar de Favoritos"
-const addToFavoritesButton = document.getElementById('addToFavorites');
-const removeFromFavoritesButton = document.getElementById('removeFromFavorites');
 
 // Obtengo el contenedor de comentarios y el formulario de comentarios
 const commentsContainer = document.getElementById('comments-container');
 const commentForm = document.getElementById('commentForm');
 // Obtengo la fecha actual
 const fecha = new Date().toISOString();
-
-
-// Agrego una función asincrónica para verificar si el medio está en favoritos
-async function checkIfMediaIsInFavorites() {
-  try {
-    const response = await fetch('verificar-favoritos.php', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded',
-      },
-      body: 'mediaId=' + mediaId,
-    });
-
-    if (response.status === 200) {
-      const data = await response.json();
-      if (data.isInFavorites) {
-        // El medio está en favoritos, mostrar el botón "Eliminar de Favoritos"
-        addToFavoritesButton.style.display = 'none';
-        removeFromFavoritesButton.style.display = 'block';
-      } else {
-        // El medio no está en favoritos, mostrar el botón "Agregar a Favoritos"
-        addToFavoritesButton.style.display = 'block';
-        removeFromFavoritesButton.style.display = 'none';
-      }
-    } else {
-      console.error('Error en la solicitud al servidor');
-    }
-  } catch (error) {
-    console.error('Error:', error);
-  }
-}
-
-// Función para mostrar los comentarios en el contenedor de comentarios
 function mostrarComentarios(comentarios) {
   if (comentarios.length > 0) {
     const comentariosHTML = comentarios.map(comment => {
@@ -84,96 +49,10 @@ async function cargarComentarios() {
   }
 }
 
-// Llamar a la función para verificar si el medio está en favoritos al cargar la página
-window.addEventListener('load', checkIfMediaIsInFavorites);
-
 // Llamar a la función para cargar comentarios al cargar la página
 window.addEventListener('load', cargarComentarios);
 
 // Agregar un evento click al botón "Agregar a Favoritos"
-addToFavoritesButton.addEventListener('click', async function () {
-  try {
-    const response = await fetch('favoritos.php', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded',
-      },
-      body: 'mediaId=' + mediaId,
-    });
-
-    if (response.status === 200) {
-      const data = await response.json();
-      if (data.success) {
-        // Película agregada a favoritos
-        Swal.fire({
-          icon: 'success',
-          title: 'Éxito',
-          text: data.message,
-        }).then((result) => {
-          if (result.isConfirmed) {
-            addToFavoritesButton.style.display = 'none';
-            removeFromFavoritesButton.style.display = 'block';
-          }
-        });
-      } else {
-        // Error al agregar la película a favoritos
-        Swal.fire({
-          icon: 'error',
-          title: 'Error',
-          text: data.message,
-        });
-      }
-    } else {
-      console.error('Error en la solicitud al servidor');
-    }
-  } catch (error) {
-    console.error('Error:', error);
-  }
-});
-
-// Agregar un evento click al botón "Eliminar de Favoritos"
-removeFromFavoritesButton.addEventListener('click', async function () {
-  try {
-    const response = await fetch('eliminar-favoritos.php', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded',
-      },
-      body: 'mediaId=' + mediaId,
-    });
-
-    if (response.status === 200) {
-      const data = await response.json();
-      if (data.success) {
-        // Película eliminada de favoritos
-        Swal.fire({
-          icon: 'success',
-          title: 'Éxito',
-          text: data.message,
-        }).then((result) => {
-          if (result.isConfirmed) {
-            addToFavoritesButton.style.display = 'block';
-            removeFromFavoritesButton.style.display = 'none';
-          }
-        });
-      } else {
-        // Error al eliminar la película de favoritos
-        Swal.fire({
-          icon: 'error',
-          title: 'Error',
-          text: data.message,
-        });
-      }
-    } else {
-      console.error('Error en la solicitud al servidor');
-    }
-  } catch (error) {
-    console.error('Error:', error);
-  }
-});
-
-
-// Agregar un evento submit al formulario de comentarios
 commentForm.addEventListener('submit', async function (event) {
   event.preventDefault();
 
@@ -244,68 +123,13 @@ function getStreamingPlatformsInArgentina(mediaType, mediaId, apiKey) {
 }
 
 // Realizar la solicitud a la API de themoviedb para obtener los detalles de la película
-fetch(movieUrl)
-  .then(response => response.json())
+fetch(movieUrl, { signal: AbortSignal.timeout(8000) })
+  .then(response => {
+    if (!response.ok) throw new Error('Ficha no disponible');
+    return response.json();
+  })
   .then(mediaData => {
-    // Obtener los elementos del DOM donde mostrar la información
-    const titleElement = document.getElementById('title');
-    const overviewElement = document.getElementById('overview');
-    const castElement = document.getElementById('cast');
-    const imagesElement = document.getElementById('images');
-    const genresElement = document.getElementById('genres');
-    const trailerContainer = document.getElementById('trailer-container');
-    const platformsElement = document.getElementById('platforms'); // Elemento para mostrar las plataformas
-
-    // Se encontró una película válida, mostrar la información de la película
-// Mostrar el título y la sinopsis de la película
-titleElement.textContent = mediaData.title;
-if (mediaData.overview) {
-  overviewElement.textContent = mediaData.overview;
-} else {
-  // Mostrar un mensaje indicando que no hay sinopsis disponible
-  overviewElement.textContent = 'No hay sinopsis disponible.';
-}
-
-
-    // Mostrar el póster de la película con su año de lanzamiento
-    const posterElement = document.createElement('img');
-    const posterPath = mediaData.poster_path;
-
-    if (posterPath) {
-      posterElement.src = `https://image.tmdb.org/t/p/w500${posterPath}`;
-      posterElement.alt = mediaData.title;
-      titleElement.appendChild(posterElement);
-    } else {
-      // Mostrar la imagen predeterminada si no se encuentra el póster
-      const defaultPosterElement = document.createElement('img');
-      defaultPosterElement.src = '../img/problemastecnicos.jpg';
-      defaultPosterElement.alt = 'Imagen de problemas técnicos';
-      titleElement.appendChild(defaultPosterElement);
-    }
-
-    const yearElement = document.createElement('p');
-    yearElement.textContent = `Año de lanzamiento: ${mediaData.release_date?.substring(0, 4)}`;
-    titleElement.appendChild(yearElement);
-
-    // Mostrar la duración de la película
-    const durationElement = document.createElement('p');
-    durationElement.textContent = `Duración: ${mediaData.runtime || 'No se encontraron'} minutos`;
-    titleElement.appendChild(durationElement);
-
-    // Mostrar los géneros de la película
-    const genres = mediaData.genres;
-
-    if (genres.length > 0) {
-      const genreNames = genres.map(genre => genre.name);
-      genresElement.textContent = `${genreNames.join(', ')}`;
-    } else {
-      // Mostrar un mensaje indicando que no se encontró información sobre los géneros
-      const noGenresMessage = document.createElement('p');
-      noGenresMessage.textContent = 'No se encontró información sobre los géneros.';
-      noGenresMessage.classList.add('no-genres-message'); // Agrega la clase al elemento
-      genresElement.appendChild(noGenresMessage);
-    }
-
+    showDetails("movie", mediaData);
 
     // Obtener el reparto de la película
     const castUrl = `https://api.themoviedb.org/3/movie/${mediaId}/credits?api_key=${apiKey}`;
@@ -343,13 +167,13 @@ if (mediaData.overview) {
           });
 
           // Agregar el contenedor del reparto al elemento correspondiente en el DOM
-          castElement.appendChild(castContainer);
+          document.getElementById('cast').appendChild(castContainer);
         } else {
           // Mostrar un mensaje indicando que no se encontró información sobre el reparto
           const noCastMessage = document.createElement('p');
           noCastMessage.textContent = 'No se encontró información sobre el reparto.';
           noCastMessage.classList.add('no-cast-message'); // Agrega la clase al elemento
-          castElement.appendChild(noCastMessage);
+          document.getElementById('cast').appendChild(noCastMessage);
         }
       });
 
@@ -368,38 +192,19 @@ if (mediaData.overview) {
           imageUrls.forEach(url => {
             const imageElement = document.createElement('img');
             imageElement.src = url;
-            imagesElement.appendChild(imageElement);
+            document.getElementById('images').appendChild(imageElement);
           });
         } else {
           // Muestro un mensaje indicando que no se encontraron imágenes
           const noImagesMessage = document.createElement('p');
           noImagesMessage.textContent = 'No se encontraron imágenes.';
           noImagesMessage.classList.add('no-images-message'); // 
-          imagesElement.appendChild(noImagesMessage);
+          document.getElementById('images').appendChild(noImagesMessage);
         }
       });
 
 
     // Obtengo el tráiler de la película en inglés con subtítulos en español
-    const videosUrl = `https://api.themoviedb.org/3/movie/${mediaId}/videos?api_key=${apiKey}&language=en-US`; // Trailer en inglés
-    fetch(videosUrl)
-      .then(response => response.json())
-      .then(videosData => {
-        const trailer = videosData.results.find(video => video.type === 'Trailer' && video.site === 'YouTube');
-        if (trailer) {
-          const trailerElement = document.createElement('iframe');
-          trailerElement.src = `https://www.youtube.com/embed/${trailer.key}?cc_load_policy=1&cc_lang_pref=es`; // Subtítulos en español
-          trailerElement.title = 'Trailer';
-          trailerElement.allowFullscreen = true;
-          trailerContainer.appendChild(trailerElement);
-        } else {
-          const noTrailerMessage = document.createElement('p');
-          noTrailerMessage.textContent = 'No se encontró el tráiler de la película.';
-          noTrailerMessage.classList.add('no-trailer-message'); // Agrega la clase al elemento
-          trailerContainer.appendChild(noTrailerMessage);
-        }
-      });
-
     // Obtengo las plataformas de transmisión para la película en Argentina y mostrarlas
     getStreamingPlatformsInArgentina('movie', mediaId, apiKey)
       .then(platforms => {
@@ -407,26 +212,28 @@ if (mediaData.overview) {
           const streamingPlatforms = platforms.AR.flatrate;
           if (streamingPlatforms && streamingPlatforms.length > 0) {
             const platformNames = streamingPlatforms.map(platform => platform.provider_name);
-            platformsElement.textContent = `Plataformas de transmisión: ${platformNames.join(', ')}`;
+            document.getElementById('platforms').textContent = `Plataformas de transmisión: ${platformNames.join(', ')}`;
           } else {
             // Muestro un mensaje indicando que no hay datos disponibles
-            platformsElement.textContent = 'Información de plataformas no disponible en Argentina en este momento';
+            document.getElementById('platforms').textContent = 'Información de plataformas no disponible en Argentina en este momento';
           }
         } else {
           // Muestro un mensaje indicando que no hay datos disponibles
-          platformsElement.textContent = 'Información de plataformas no disponible en Argentina en este momento';
+          document.getElementById('platforms').textContent = 'Información de plataformas no disponible en Argentina en este momento';
         }
       })
       .catch(error => {
         // Manejo de errores en caso de que la solicitud falle
         console.error('Error:', error);
         // Muestro un mensaje indicando que no hay datos disponibles
-        platformsElement.textContent = 'Información de plataformas no disponible en Argentina en este momento';
+        document.getElementById('platforms').textContent = 'Información de plataformas no disponible en Argentina en este momento';
       });
   })
   .catch(error => {
     // Manejo de errores en caso de que la solicitud falle
     console.error('Error:', error);
+    document.querySelector(".detail-hero h1").textContent = "Ficha no disponible";
+    document.querySelector(".detail-trailer").textContent = "Volvé a intentar en unos minutos.";
   });
 
 

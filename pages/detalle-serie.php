@@ -27,64 +27,27 @@ if (isset($_COOKIE['usuario_invitado'])) {
   <meta charset="UTF-8">
   <title>Detalle de la serie</title>
   <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
-  <link href="https://fonts.googleapis.com/css2?family=Bree+Serif&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../css/estilos-detalle.css">
   <link rel="stylesheet" href="../css/comentarios.css">
   <link rel="icon" href="../img/Icono.png">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="../css/pedia.css">
 </head>
 
-<body>
-  <nav class="navbar navbar-expand-lg navbar-light bg-custom fixed-top">
-    <a class="navbar-brand text-white" href="index.php">
-      <img src="../img/Icono.png" alt="PediaTrailers Icon" width="30" height="30" class="mr-2">
-      pediaTrailers
-    </a> <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
-      <span class="navbar-toggler-icon"></span>
-    </button>
-    <div class="collapse navbar-collapse" id="navbarNav">
-      <ul class="navbar-nav">
-        <li class="nav-item">
-          <a class="nav-link text-white mr-2" id="btn-trailers-populares" href="index.php" style="font-size: 16px;">Home</a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link text-white mr-2" href="proximamente-pelicula.php" style="font-size: 16px;">Top Estrenos</a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link text-white mr-2" href="ranking.php" style="font-size: 16px;">Ranking</a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link text-white mr-2" id="btn-buscar-generos" href="generos.php" style="font-size: 16px;">Buscar por Géneros</a>
-        </li>
-      </ul>
-      <form class="form-inline" action="resultados.php" method="GET">
-        <input class="form-control mr-sm-2" type="search" placeholder="Buscar películas" aria-label="Search" name="searchTerm" required>
-        <button class="btn btn-outline-light my-2 my-sm-0" type="submit">Buscar</button>
-      </form>
-      <ul class="navbar-nav ml-auto">
-        <li class="nav-item">
-          <a class="nav-link text-white mr-2" href="misfavoritos.php" style="font-size: 16px;">Mis Favoritos</a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link text-white" href="<?php echo $cerrarSesionEnlace; ?>" style="font-size: 16px;"><?php echo $cerrarSesionTexto; ?></a>
-        </li>
-      </ul>
-    </div>
-  </nav>
+<body class="pedia-app">
+  <?php require __DIR__ . "/navegacion.php"; ?>
 
-  <div class="container">
-    <div class="row">
-      <div class="col-md-4">
-        <h1 id="series-title"></h1>
-        <form id="favoriteForm" method="POST">
-          <button id="addToFavorites" type="button">Agregar a Favoritos</button>
-          <button id="removeFromFavorites" type="button" style="display: none">Eliminar de Favoritos</button>
-        </form>
+  <main class="home-shell detail-page">
+    <section class="detail-hero">
+      <div class="detail-intro">
+        <h1>Cargando ficha…</h1>
+        <p class="detail-meta"></p>
+        <p class="detail-synopsis"></p>
+        <p class="detail-genres"></p>
+        <div id="favoriteForm"></div>
       </div>
-      <div class="col-md-8" id="series-trailer-container"></div>
-    </div>
-  </div>
-
-
+      <div class="detail-trailer" aria-label="Tráiler"><p>Cargando tráiler…</p></div>
+    </section>
 
   <div class="container section">
     <div class="row">
@@ -96,24 +59,6 @@ if (isset($_COOKIE['usuario_invitado'])) {
     </div>
   </div>
 
-  <div class="container section">
-    <div class="row">
-      <div class="col-md-12">
-        <h2>Género:</h2>
-        <div id="series-genres"></div>
-        <p id="series-duration"></p>
-      </div>
-    </div>
-  </div>
-
-  <div class="container section">
-    <div class="row">
-      <div class="col-md-12">
-        <h2>Sinopsis:</h2>
-        <p id="series-overview"></p>
-      </div>
-    </div>
-  </div>
 
   <div class="container section">
     <div class="row">
@@ -146,7 +91,8 @@ if (isset($_COOKIE['usuario_invitado'])) {
     </div>
   </div>
 
-  <script src="detalle-serie.js"></script>
+  </main>
+  <script type="module" src="detalle-serie.js"></script>
   <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
   <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/1.16.0/umd/popper.min.js"></script>

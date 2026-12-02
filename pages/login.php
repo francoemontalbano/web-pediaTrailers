@@ -1,5 +1,5 @@
 <?php
-$servername = "localhost";
+$servername = "127.0.0.1";
 $username = "root";
 $password = "";
 $dbname = "pelispedialogin";
@@ -95,17 +95,17 @@ if (isset($_POST["iniciar_sesion_invitado"])) {
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <link rel="stylesheet" href="../css/login.css">
-  <link href="https://fonts.googleapis.com/css2?family=Bree+Serif&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
   <link rel="icon" href="../img/Icono.png">
   <title>Iniciar sesión</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="../css/pedia.css">
 </head>
-<body>
-  <div class="container">
-    <div class="caja-registro">
+<body class="pedia-auth">
+  <main class="auth-layout"><div class="auth-art" aria-hidden="true"></div><div class="auth-content">
+    <div class="auth-card"><a class="pedia-brand" href="login.php"><span class="brand-mark" aria-hidden="true"></span>pedia<span>Trailers</span></a>
     <form method="post" action="<?php echo htmlspecialchars($_SERVER["PHP_SELF"]); ?>">
-        <br><h1>Iniciar sesión</h1>
+        <h1>Iniciar sesión</h1>
         <?php if (isset($error_message)) { ?>
           <script>
             window.addEventListener('DOMContentLoaded', function() {
@@ -113,16 +113,15 @@ if (isset($_POST["iniciar_sesion_invitado"])) {
             });
           </script>
         <?php } ?>
-        Nombre de usuario: <input type="text" name="username"><br>
-        Contraseña: <input type="password" name="password">
-        <input type="submit" value="Iniciar sesión"><br>
-        <p>¿No tienes una cuenta? <a href="registro.php" class="guest-link">Regístrate aquí</a>
-         <button type="submit" class="btn btn-success btn-invitar" name="iniciar_sesion_invitado">Ingresar como Invitado</button>
-        </p>
+        <label for="auth-user">Usuario</label><input id="auth-user" type="text" name="username" autocomplete="username">
+        <label for="auth-password">Contraseña</label><input id="auth-password" type="password" name="password" autocomplete="current-password">
+        <button class="btn btn-primary auth-submit" type="submit">Iniciar sesión</button>
+        <p>¿No tienes una cuenta? <a href="registro.php" class="guest-link">Regístrate aquí</a></p><button type="submit" class="btn btn-outline-light auth-guest" name="iniciar_sesion_invitado">Continuar como invitado</button>
       </form>
     </div>
   </div>
 
+  </main>
   <div class="modal fade" id="errorModal" tabindex="-1" role="dialog" aria-labelledby="errorModalLabel" aria-hidden="true">
     <div class="modal-dialog" role="document">
       <div class="modal-content">
@@ -142,9 +141,6 @@ if (isset($_POST["iniciar_sesion_invitado"])) {
   <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/1.16.0/umd/popper.min.js"></script>
   <script src="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
-  <footer class="bg-custom text-center text-white mt-4 p-3">
-    <img src="../img/Icono.png" width="30" height="30" class="mr-2">
-    pediaTrailers &copy; <?php echo date("Y"); ?>
-  </footer>
+
 </body>
 </html>

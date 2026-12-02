@@ -1,86 +1,44 @@
 <?php
 session_start();
-
-// Verifico si el usuario ha iniciado sesión
-if (!isset($_SESSION['loggedin']) || $_SESSION['loggedin'] !== true) {
-  header('Location: login.php');
-  exit;
-}
-
-// Verifico si existe la cookie de usuario invitado
-if (isset($_COOKIE['usuario_invitado'])) {
-  // Si es usuario invitado, mostrar el botón con el texto adecuado
-  $cerrarSesionTexto = 'Cerrar sesión de Invitado e Iniciar sesión';
-  $cerrarSesionEnlace = 'login.php';
-} else {
-  // Si no es usuario invitado, mostrar el botón con el texto estándar
-  $cerrarSesionTexto = 'Cerrar Sesión';
-  $cerrarSesionEnlace = 'cerrarsesion.php';
+if (($_SESSION['loggedin'] ?? false) !== true) {
+    header('Location: login.php');
+    exit;
 }
 ?>
-
 <!DOCTYPE html>
-<html>
-<link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
-<link href="https://fonts.googleapis.com/css2?family=Bree+Serif&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../css/proximamente.css">
-<link rel="icon" href="../img/Icono.png">
-
+<html lang="es">
 <head>
-  <meta charset="UTF-8">
-  <title>Top Estrenos</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Estrenos | pediaTrailers</title>
+  <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+  <link rel="icon" href="../img/Icono.png">
+  <link rel="stylesheet" href="../css/pedia.css">
 </head>
-
-<body>
-  <nav class="navbar navbar-expand-lg navbar-light bg-custom fixed-top">
-    <a class="navbar-brand text-white" href="index.php">
-      <img src="../img/Icono.png" alt="PediaTrailers Icon" width="30" height="30" class="mr-2">
-      pediaTrailers
-    </a> <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
-      <span class="navbar-toggler-icon"></span>
-    </button>
-    <div class="collapse navbar-collapse" id="navbarNav">
-      <ul class="navbar-nav">
-        <li class="nav-item">
-          <a class="nav-link text-white mr-2" id="btn-trailers-populares" href="index.php" style="font-size: 16px;">Home</a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link text-white mr-2" href="proximamente-pelicula.php" style="font-size: 16px;">Top Estrenos</a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link text-white mr-2" href="ranking.php" style="font-size: 16px;">Ranking</a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link text-white mr-2" id="btn-buscar-generos" href="generos.php" style="font-size: 16px;">Buscar por Géneros</a>
-        </li>
-      </ul>
-      <form class="form-inline" action="resultados.php" method="GET">
-        <input class="form-control mr-sm-2" type="search" placeholder="Buscar películas" aria-label="Search" name="searchTerm" required>
-        <button class="btn btn-outline-light my-2 my-sm-0" type="submit">Buscar</button>
-      </form>
-      <ul class="navbar-nav ml-auto">
-        <li class="nav-item">
-          <a class="nav-link text-white mr-2" href="misfavoritos.php" style="font-size: 16px;">Mis Favoritos</a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link text-white" href="<?php echo $cerrarSesionEnlace; ?>" style="font-size: 16px;"><?php echo $cerrarSesionTexto; ?></a>
-        </li>
-      </ul>
+<body class="pedia-app">
+<?php require __DIR__ . '/navegacion.php'; ?>
+<main class="home-shell collection-page">
+  <h1>Estrenos de cine en Argentina</h1>
+  <p>Fechas informadas por TMDB. La cartelera y las funciones dependen de cada cine.</p>
+  <section aria-labelledby="releases-title">
+    <h2 id="releases-title" class="sr-only">Estrenos recientes</h2>
+    <div class="release-toolbar">
+      <div class="catalog-filters" role="group" aria-label="Período de estrenos">
+        <button type="button" data-type="recent" aria-pressed="true">Recientes</button>
+        <button type="button" data-type="upcoming" aria-pressed="false">Próximos</button>
+      </div>
+      <div class="release-week-controls">
+        <button id="releases-prev" class="btn btn-outline-light" type="button" aria-label="Semana anterior">‹</button>
+        <label for="releases-week" class="sr-only">Semana</label>
+        <select id="releases-week"></select>
+        <button id="releases-next" class="btn btn-outline-light" type="button" aria-label="Semana siguiente">›</button>
+      </div>
     </div>
-  </nav>
-
-
-  <div class="container my-4">
-    <br><br><br>
-    <h1 class="text-center mb-4">Últimos estrenos</h1>
-    <div class="row" id="upcoming-movies">
-    </div>
-  </div>
-
-  <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/1.16.0/umd/popper.min.js"></script>
-  <script src="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
-  <script src="proximamente-pelicula.js"></script>
+    <p id="releases-status" class="catalog-status" role="status">Cargando estrenos…</p>
+    <div id="releases-results" class="poster-grid"></div>
+    <button id="releases-more" class="btn btn-outline-light" type="button" hidden>Cargar más</button>
+  </section>
+</main>
+<script type="module" src="proximamente-pelicula.js"></script>
 </body>
-
 </html>

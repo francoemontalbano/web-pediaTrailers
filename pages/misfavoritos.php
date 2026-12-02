@@ -1,462 +1,200 @@
 <?php
 session_start();
-
-// Verifico si el usuario ha iniciado sesión
-if (!isset($_SESSION['loggedin']) || $_SESSION['loggedin'] !== true) {
-  header('Location: login.php');
-  exit;
+if (($_SESSION['loggedin'] ?? false) !== true) {
+    header('Location: login.php');
+    exit;
 }
 
-// Verifico si existe la cookie de usuario invitado
-if (isset($_COOKIE['usuario_invitado'])) {
-  // Si es usuario invitado, mostrar el botón con el texto adecuado
-  $cerrarSesionTexto = 'Cerrar sesión de Invitado e Iniciar sesión';
-  $cerrarSesionEnlace = 'login.php';
-} else {
-  // Si no es usuario invitado, mostrar el botón con el texto estándar
-  $cerrarSesionTexto = 'Cerrar Sesión';
-  $cerrarSesionEnlace = 'cerrarsesion.php';
+$userId = filter_var($_SESSION['id_usuario'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+$types = [
+    'movie' => ['label' => 'Películas', 'table' => 'favoritos', 'column' => 'id_pelicula_api', 'detail' => 'detalle-pelicula.php'],
+    'tv' => ['label' => 'Series', 'table' => 'favoritos_series', 'column' => 'id_serie_api', 'detail' => 'detalle-serie.php'],
+];
+$filter = $_GET['tipo'] ?? 'all';
+if (!is_string($filter) || !isset($types[$filter])) {
+    $filter = 'all';
+}
+$page = filter_input(INPUT_GET, 'pagina', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: 1;
+$pageSize = 8;
+$search = is_string($_GET['buscar'] ?? null) ? mb_substr(trim($_GET['buscar']), 0, 120) : '';
+$sort = ($_GET['orden'] ?? null) === 'titulo' ? 'titulo' : 'recientes';
+$params = ['tipo' => $filter, 'buscar' => $search, 'orden' => $sort];
+$libraryUrl = static function (array $overrides = []) use ($params) {
+    return 'misfavoritos.php?' . http_build_query(array_replace($params, $overrides));
+};
+$items = ['movie' => [], 'tv' => []];
+$removed = $_SESSION['favorite_removed'] ?? false;
+unset($_SESSION['favorite_removed']);
+if ($userId) {
+    $_SESSION['favorite_token'] ??= bin2hex(random_bytes(32));
+}
+$token = $_SESSION['favorite_token'] ?? '';
+session_write_close();
+
+if ($userId) {
+    $conn = new mysqli('127.0.0.1', 'root', '', 'pelispedialogin');
+    $conn->set_charset('utf8mb4');
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        $mediaId = filter_input(INPUT_POST, 'mediaId', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $type = $_POST['mediaType'] ?? '';
+        $submittedToken = $_POST['token'] ?? '';
+        if (!$mediaId || !is_string($type) || !isset($types[$type]) ||
+            !is_string($submittedToken) || !hash_equals($token, $submittedToken)) {
+            http_response_code(400);
+            exit('Solicitud inválida');
+        }
+        $source = $types[$type];
+        $stmt = $conn->prepare("DELETE FROM {$source['table']} WHERE id_usuario = ? AND {$source['column']} = ?");
+        $stmt->bind_param('ii', $userId, $mediaId);
+        $stmt->execute();
+        session_start();
+        $_SESSION['favorite_removed'] = $stmt->affected_rows > 0;
+        session_write_close();
+        header('Location: ' . $libraryUrl(['pagina' => $page]), true, 303);
+        exit;
+    }
+
+    foreach ($types as $type => $source) {
+        $stmt = $conn->prepare("SELECT id, {$source['column']} AS media_id, genero, titulo, anio, poster, guardado_en FROM {$source['table']} WHERE id_usuario = ? ORDER BY id DESC");
+        $stmt->bind_param('i', $userId);
+        $stmt->execute();
+        $items[$type] = array_map(static function ($item) use ($type) {
+            return $item + ['type' => $type];
+        }, $stmt->get_result()->fetch_all(MYSQLI_ASSOC));
+        $stmt->close();
+    }
 }
 
-$userId = $_SESSION['id_usuario'];
-
-$servername = "localhost";
-$username = "root";
-$password = "";
-$dbname = "pelispedialogin";
-
-$apiKey = '5f4e3a08b9be2e852b443b4cb14f45f7';
-
-$conn = new mysqli($servername, $username, $password, $dbname);
-
-if ($conn->connect_error) {
-  die("La conexión a la base de datos falló: " . $conn->connect_error);
-}
-
-
-function getMediaDetails($mediaId, $mediaType)
+function favoriteSortKey($title)
 {
-  $apiKey = '5f4e3a08b9be2e852b443b4cb14f45f7';
-  if ($mediaType === 'pelicula') {
-    $mediaUrl = "https://api.themoviedb.org/3/movie/$mediaId?api_key=$apiKey&language=es-ES";
-  } elseif ($mediaType === 'serie') {
-    $mediaUrl = "https://api.themoviedb.org/3/tv/$mediaId?api_key=$apiKey&language=es-ES";
-  }
-
-  $mediaData = file_get_contents($mediaUrl);
-  $mediaDetails = json_decode($mediaData, true);
-  return $mediaDetails;
+    return strtr(mb_strtolower($title), ['á' => 'a', 'é' => 'e', 'í' => 'i', 'ó' => 'o', 'ú' => 'u', 'ü' => 'u', 'ñ' => 'n~']);
 }
-//Verifico si la solicitud al servidor es POST
-if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['mediaId']) && isset($_POST['mediaType'])) {
-  $mediaId = $_POST['mediaId'];
-  $mediaType = $_POST['mediaType'];
 
-  if ($mediaType === 'pelicula') {
-    $query = "DELETE FROM favoritos WHERE id_usuario = ? AND id_pelicula_api = ?";
-  } elseif ($mediaType === 'serie') {
-    $query = "DELETE FROM favoritos_series WHERE id_usuario = ? AND id_serie_api = ?";
-  }
+$library = $filter === 'all' ? array_merge($items['movie'], $items['tv']) : $items[$filter];
+if ($search !== '') {
+    $needle = favoriteSortKey($search);
+    $library = array_values(array_filter($library, static function ($item) use ($needle) {
+        return str_contains(favoriteSortKey($item['titulo'] ?? ''), $needle);
+    }));
+}
+if ($sort === 'titulo') {
+    usort($library, static function ($a, $b) {
+        return (empty($a['titulo']) <=> empty($b['titulo']))
+            ?: strnatcmp(favoriteSortKey($a['titulo'] ?? ''), favoriteSortKey($b['titulo'] ?? ''));
+    });
+} else {
+    usort($library, static function ($a, $b) {
+        return strcmp($b['guardado_en'] ?? '', $a['guardado_en'] ?? '')
+            ?: ($a['type'] === $b['type'] ? $b['id'] <=> $a['id'] : strcmp($a['type'], $b['type']));
+    });
+}
+$total = count($library);
+$pageCount = max(1, (int) ceil($total / $pageSize));
+$page = min($page, $pageCount);
+$offset = ($page - 1) * $pageSize;
+$visible = array_slice($library, $offset, $pageSize);
 
-  $stmt = $conn->prepare($query);
-  $stmt->bind_param("ii", $userId, $mediaId);
-
-  if ($stmt->execute()) {
-    echo "Eliminado con éxito"; // 
-    exit;
-  } else {
-    echo "Error al eliminar"; // 
-    exit;
-  }
+function favoriteGenre($item)
+{
+    return trim($item['genero'] ?? '') ?: 'Sin género';
 }
 ?>
-
 <!DOCTYPE html>
 <html lang="es">
-
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Mis Favoritos</title>
+  <title>Favoritos | pediaTrailers</title>
   <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
-  <link href="https://fonts.googleapis.com/css2?family=Bree+Serif&display=swap" rel="stylesheet">
-  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@10"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <link rel="stylesheet" href="../css/favoritos.css">
   <link rel="icon" href="../img/Icono.png">
-
+  <link rel="stylesheet" href="../css/pedia.css">
 </head>
+<body class="pedia-app">
+<?php require __DIR__ . '/navegacion.php'; ?>
 
-<body>
-  <nav class="navbar navbar-expand-lg navbar-light bg-custom fixed-top">
-    <a class="navbar-brand text-white" href="index.php">
-      <img src="../img/Icono.png" alt="PediaTrailers Icon" width="30" height="30" class="mr-2">
-      pediaTrailers
-    </a> <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
-      <span class="navbar-toggler-icon"></span>
-    </button>
-    <div class="collapse navbar-collapse" id="navbarNav">
-      <ul class="navbar-nav">
-        <li class="nav-item">
-          <a class="nav-link text-white mr-2" id="btn-trailers-populares" href="index.php" style="font-size: 16px;">Home</a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link text-white mr-2" href="proximamente-pelicula.php" style="font-size: 16px;">Top Estrenos</a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link text-white mr-2" href="ranking.php" style="font-size: 16px;">Ranking</a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link text-white mr-2" id="btn-buscar-generos" href="generos.php" style="font-size: 16px;">Buscar por Géneros</a>
-        </li>
-      </ul>
-      <form class="form-inline" action="resultados.php" method="GET">
-        <input class="form-control mr-sm-2" type="search" placeholder="Buscar películas" aria-label="Search" name="searchTerm" required>
-        <button class="btn btn-outline-light my-2 my-sm-0" type="submit">Buscar</button>
-      </form>
-      <ul class="navbar-nav ml-auto">
-        <li class="nav-item">
-          <a class="nav-link text-white mr-2" href="misfavoritos.php" style="font-size: 16px;">Mis Favoritos</a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link text-white" href="<?php echo $cerrarSesionEnlace; ?>" style="font-size: 16px;"><?php echo $cerrarSesionTexto; ?></a>
-        </li>
-      </ul>
-    </div>
-  </nav>
+<main class="home-shell collection-page">
+  <h1>Mis favoritos</h1>
+  <?php if (!$userId): ?>
+    <section class="catalog-status">
+      <h2>Guardá tus películas y series</h2>
+      <p>Iniciá sesión para crear tu lista y encontrar tus títulos favoritos en un solo lugar.</p>
+      <a class="btn btn-primary" href="cerrarsesion.php">Iniciar sesión</a>
+      <a class="btn btn-outline-light" href="registro.php">Crear cuenta</a>
+    </section>
+  <?php else: ?>
+    <?php if ($removed): ?><p class="catalog-status" role="status">Quitaste un título de tu lista.</p><?php endif; ?>
+    <nav class="library-filters" aria-label="Filtrar favoritos">
+      <?php foreach (['all' => 'Todos', 'movie' => 'Películas', 'tv' => 'Series'] as $type => $label): ?>
+        <?php $count = $type === 'all' ? count($items['movie']) + count($items['tv']) : count($items[$type]); ?>
+        <a href="<?= htmlspecialchars($libraryUrl(['tipo' => $type])) ?>"<?= $type === $filter ? ' aria-current="page"' : '' ?>><?= $label ?> <span><?= $count ?></span></a>
+      <?php endforeach; ?>
+    </nav>
+    <form class="library-tools" action="misfavoritos.php" method="get" role="search" aria-label="Buscar en favoritos">
+      <input type="hidden" name="tipo" value="<?= $filter ?>">
+      <label>Buscar en mi lista
+        <input type="search" name="buscar" value="<?= htmlspecialchars($search) ?>" maxlength="120" placeholder="Nombre de la película o serie">
+      </label>
+      <label>Ordenar por
+        <select name="orden">
+          <option value="recientes"<?= $sort === 'recientes' ? ' selected' : '' ?>>Últimos guardados</option>
+          <option value="titulo"<?= $sort === 'titulo' ? ' selected' : '' ?>>Título (A–Z)</option>
+        </select>
+      </label>
+      <button class="btn btn-outline-light" type="submit">Aplicar</button>
+      <?php if ($search !== ''): ?><a href="<?= htmlspecialchars($libraryUrl(['buscar' => ''])) ?>">Limpiar búsqueda</a><?php endif; ?>
+    </form>
 
-  <div class="container mt-5">
-    <h1>Películas Favoritas</h1>
-    <table class="table">
-      <thead>
-        <tr>
-          <th>Título</th>
-          <th>Acción</th>
-        </tr>
-      </thead>
-      <tbody>
-        <?php
-        $query = "SELECT id_pelicula_api FROM favoritos WHERE id_usuario = ?";
-        $stmt = $conn->prepare($query);
-        $stmt->bind_param("i", $userId);
-        $stmt->execute();
-        $result = $stmt->get_result();
-
-        if ($result->num_rows > 0) {
-          while ($row = $result->fetch_assoc()) {
-            $movieId = $row['id_pelicula_api'];
-
-            // Obtengo los detalles de la película
-            echo '<tr>';
-            echo '<td id="movieTitle_' . $movieId . '">Cargando...</td>';
-            echo '<td>';
-            echo '<button class="btn btn-delete-favorite" onclick="eliminarPelicula(' . $movieId . ')">Eliminar de Favoritos</button>';
-            echo '</td>';
-            echo '</tr>';
-            echo '<script>';
-            echo 'fetch("https://api.themoviedb.org/3/movie/' . $movieId . '?api_key=' . $apiKey . '&language=es-ES")';
-            echo '.then(response => response.json())';
-            echo '.then(data => {';
-            echo 'document.getElementById("movieTitle_' . $movieId . '").textContent = data.title;';
-            echo '})';
-            echo '</script>';
-          }
-        } else {
-          // Modifico para mostrar un mensaje diferente si el usuario es invitado
-          if (strpos($userId, 'guest_') !== false) {
-            echo '<tr>';
-            echo '<td colspan="2" style="text-align: center; font-weight: bold; color: red;">Debe registrarse para utilizar esta función</td>';
-            echo '</tr>';
-          } else {
-            echo '<tr>';
-            echo '<td colspan="2">No tienes películas favoritas.</td>';
-            echo '</tr>';
-          }
-        }
-        ?>
-      </tbody>
-    </table>
-
-    <h1>Series Favoritas</h1>
-    <table class="table">
-      <thead>
-        <tr>
-          <th>Título</th>
-          <th>Acción</th>
-        </tr>
-      </thead>
-      <tbody>
-        <?php
-        $query = "SELECT id_serie_api FROM favoritos_series WHERE id_usuario = ?";
-        $stmt = $conn->prepare($query);
-        $stmt->bind_param("i", $userId);
-        $stmt->execute();
-        $result = $stmt->get_result();
-
-        if ($result->num_rows > 0) {
-          while ($row = $result->fetch_assoc()) {
-            $seriesId = $row['id_serie_api'];
-
-            // Obtengo los detalles de la serie
-            echo '<tr>';
-            echo '<td id="seriesTitle_' . $seriesId . '">Cargando...</td>';
-            echo '<td>';
-            echo '<button class="btn btn-delete-favorite" onclick="eliminarSerie(' . $seriesId . ')">Eliminar de Favoritos</button>';
-            echo '</td>';
-            echo '</tr>';
-            echo '<script>';
-            echo 'fetch("https://api.themoviedb.org/3/tv/' . $seriesId . '?api_key=' . $apiKey . '&language=es-ES")';
-            echo '.then(response => response.json())';
-            echo '.then(data => {';
-            echo 'document.getElementById("seriesTitle_' . $seriesId . '").textContent = data.name;';
-            echo '})';
-            echo '</script>';
-          }
-        } else {
-          if (strpos($userId, 'guest_') !== false) {
-            echo '<tr>';
-            echo '<td colspan="2" style="text-align: center; font-weight: bold; color: red;">Debe registrarse para utilizar esta función</td>';
-            echo '</tr>';
-          } else {
-            echo '<tr>';
-            echo '<td colspan="2">No tienes series favoritas.</td>';
-            echo '</tr>';
-          }
-        }
-
-        // Función para obtener estadísticas de géneros para películas del usuario actual en porcentaje
-        function obtenerEstadisticasGenerosPeliculas($userId, $conn)
-        {
-          $query = "SELECT genero, COUNT(*) as cantidad FROM favoritos WHERE id_usuario = ? GROUP BY genero";
-          $stmt = $conn->prepare($query);
-          $stmt->bind_param("s", $userId);
-          $stmt->execute();
-          $result = $stmt->get_result();
-
-          $totalPeliculas = 0;
-
-          while ($row = $result->fetch_assoc()) {
-            $totalPeliculas += $row['cantidad'];
-          }
-
-          $estadisticasGeneros = [];
-
-          // Calculo porcentajes redondeados
-          $result->data_seek(0); // Reiniciar puntero del resultado
-          while ($row = $result->fetch_assoc()) {
-            $genero = $row['genero'];
-            $cantidad = $row['cantidad'];
-            $porcentaje = round(($cantidad / $totalPeliculas) * 100, 2) . "%";
-            $estadisticasGeneros[$genero] = $porcentaje;
-          }
-
-          $stmt->close();
-
-          return $estadisticasGeneros;
-        }
-
-
-        // Obtengo estadísticas de géneros de películas para el usuario actual
-        $userId = $_SESSION['id_usuario'];
-        $estadisticasPeliculas = obtenerEstadisticasGenerosPeliculas($userId, $conn);
-
-
-
-        // Función para obtener estadísticas de géneros para series del usuario actual en porcentaje
-        function obtenerEstadisticasGenerosSeries($userId, $conn)
-        {
-          $query = "SELECT genero, COUNT(*) as cantidad FROM favoritos_series WHERE id_usuario = ? GROUP BY genero";
-          $stmt = $conn->prepare($query);
-          $stmt->bind_param("s", $userId);
-          $stmt->execute();
-          $result = $stmt->get_result();
-
-          $totalSeries = 0;
-
-          while ($row = $result->fetch_assoc()) {
-            $totalSeries += $row['cantidad'];
-          }
-
-          $estadisticasGeneros = [];
-
-          // Calculo porcentajes redondeados
-          $result->data_seek(0); 
-          while ($row = $result->fetch_assoc()) {
-            $genero = $row['genero'];
-            $cantidad = $row['cantidad'];
-            $porcentaje = round(($cantidad / $totalSeries) * 100, 2) . "%";
-            $estadisticasGeneros[$genero] = $porcentaje;
-          }
-
-          $stmt->close();
-
-          return $estadisticasGeneros;
-        }
-
-        // Obtengo estadísticas de géneros de series para el usuario actual
-        $userId = $_SESSION['id_usuario'];
-        $estadisticasSeries = obtenerEstadisticasGenerosSeries($userId, $conn);
-
-
-
-        ?>
-      </tbody>
-    </table>
-    <div class="container mt-5">
-  <?php
-  if (isset($_COOKIE['usuario_invitado'])) {
-    echo '<h1>Porcentaje de Géneros en tus listas:</h1>';
-    echo '<div class="alert alert-danger text-center mt-3" role="alert" style="font-weight: bold; color: red; background-color: white;">Debe registrarse para utilizar esta función</div>';
-    echo '</div>';
-  } else {
-    echo '<div class="contenedor-graficos">';
-
-    if (!empty($estadisticasPeliculas) || !empty($estadisticasSeries)) {
-      echo '<h1>Porcentaje de Géneros en tus listas:</h1>';
-    }
-
-    if (!empty($estadisticasPeliculas)) {
-      echo '<div class="grafico-container">';
-      echo '<h2>Películas:</h2>';
-      echo '<div id="estadisticasPeliculas"></div>';
-      echo '</div>';
-    }
-
-    if (!empty($estadisticasSeries)) {
-      echo '<div class="grafico-container">';
-      echo '<h2>Series:</h2>';
-      echo '<div id="estadisticasSeries"></div>';
-      echo '</div>';
-    }
-
-    echo '</div>';
-  }
-  ?>
-</div>
-
-
-      <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
-      <script src="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
-      <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-      <script>
-        document.addEventListener('DOMContentLoaded', function() {
-          <?php
-          // Verifico si hay estadísticas de películas y muestra el gráfico correspondiente
-          if (!empty($estadisticasPeliculas)) {
-            echo 'mostrarGraficoPastel(' . json_encode($estadisticasPeliculas) . ', "estadisticasPeliculas", "Estadísticas de Géneros de Películas");';
-          }
-
-          // Verifico si hay estadísticas de series y muestra el gráfico correspondiente
-          if (!empty($estadisticasSeries)) {
-            echo 'mostrarGraficoPastel(' . json_encode($estadisticasSeries) . ', "estadisticasSeries", "Estadísticas de Géneros de Series");';
-          }
-          ?>
-        });
-
-
-        // Función para mostrar gráficos de pastel
-        function mostrarGraficoPastel(estadisticas, contenedorId, titulo) {
-          var contenedor = document.getElementById(contenedorId);
-          var canvas = document.createElement('canvas');
-          canvas.className = 'grafico-pastel';
-          contenedor.appendChild(canvas);
-
-          var ctx = canvas.getContext('2d');
-          var generos = Object.keys(estadisticas);
-          var porcentajes = Object.values(estadisticas).map(parseFloat); // Convertir cadenas a valores numéricos
-
-          var data = {
-            labels: generos,
-            datasets: [{
-              data: porcentajes,
-              backgroundColor: [
-                'rgba(255, 99, 132, 0.8)',
-                'rgba(54, 162, 235, 0.8)',
-                'rgba(255, 206, 86, 0.8)',
-                'rgba(75, 192, 192, 0.8)',
-                'rgba(153, 102, 255, 0.8)',
-                'rgba(255, 159, 64, 0.8)',
-              ],
-            }],
-          };
-
-          var options = {
-            title: {
-              display: true,
-              text: titulo,
-            },
-          };
-
-          new Chart(ctx, {
-            type: 'pie',
-            data: data,
-            options: options,
-          });
-        }
-
-
-        function eliminarPelicula(movieId) {
-          Swal.fire({
-            title: '¿Estás seguro?',
-            text: '¡La película será eliminada de tus favoritos!',
-            icon: 'warning',
-            showCancelButton: true,
-            confirmButtonColor: '#3085d6',
-            cancelButtonColor: '#d33',
-            confirmButtonText: 'Sí, eliminar',
-            cancelButtonText: 'Cancelar'
-          }).then((result) => {
-            if (result.isConfirmed) {
-              realizarEliminacion(movieId, 'pelicula');
-            }
-          });
-        }
-
-        function eliminarSerie(seriesId) {
-          Swal.fire({
-            title: '¿Estás seguro?',
-            text: '¡La serie será eliminada de tus favoritos!',
-            icon: 'warning',
-            showCancelButton: true,
-            confirmButtonColor: '#3085d6',
-            cancelButtonColor: '#d33',
-            confirmButtonText: 'Sí, eliminar',
-            cancelButtonText: 'Cancelar'
-          }).then((result) => {
-            if (result.isConfirmed) {
-              realizarEliminacion(seriesId, 'serie');
-            }
-          });
-        }
-
-        function realizarEliminacion(mediaId, mediaType) {
-          $.ajax({
-            type: 'POST',
-            url: 'misfavoritos.php',
-            data: {
-              mediaId: mediaId,
-              mediaType: mediaType
-            },
-            success: function(data) {
-              if (data === 'Eliminado con éxito') {
-                Swal.fire({
-                  title: '¡Eliminado!',
-                  text: 'El elemento ha sido eliminado con éxito.',
-                  icon: 'success'
-                }).then(() => {
-                  location.reload();
-                });
-              } else {
-                Swal.fire({
-                  title: 'Error',
-                  text: 'Hubo un error al eliminar el elemento. Por favor, inténtalo de nuevo.',
-                  icon: 'error'
-                });
-              }
-            }
-          });
-        }
-      </script>
+    <?php if (!$visible): ?>
+      <?php if ($search !== ''): ?>
+        <p class="catalog-status">No hay coincidencias para «<?= htmlspecialchars($search) ?>».</p>
+      <?php else: ?>
+        <p class="catalog-status">Todavía no guardaste <?= $filter === 'all' ? 'ningún título' : strtolower($types[$filter]['label']) ?>. <a href="generos.php">Explorá el catálogo</a>.</p>
+      <?php endif; ?>
+    <?php else: ?>
+      <div class="poster-grid library-grid">
+        <?php foreach ($visible as $item): ?>
+          <?php $mediaId = (int) $item['media_id']; $type = $item['type']; ?>
+          <article class="library-card" data-favorite-type="<?= $type ?>" data-favorite-id="<?= $mediaId ?>"<?= empty($item['titulo']) ? ' data-needs-metadata' : '' ?>>
+            <a class="poster-card" href="<?= $types[$type]['detail'] ?>?id=<?= $mediaId ?>">
+              <div class="poster-cover">
+                <?php if (preg_match('~^/[a-zA-Z0-9_.-]{1,240}$~D', $item['poster'] ?? '')): ?>
+                  <img src="https://image.tmdb.org/t/p/w342<?= htmlspecialchars($item['poster']) ?>" alt="" loading="lazy">
+                <?php endif; ?>
+              </div>
+              <strong><?= htmlspecialchars($item['titulo'] ?? "Título guardado #$mediaId") ?></strong>
+              <span class="favorite-meta"><?= $type === 'movie' ? 'Película' : 'Serie' ?><?= $item['anio'] ? ' · ' . (int) $item['anio'] : '' ?></span>
+            </a>
+            <form class="library-form" method="post" action="<?= htmlspecialchars($libraryUrl(['pagina' => $page])) ?>">
+              <input type="hidden" name="mediaId" value="<?= $mediaId ?>">
+              <input type="hidden" name="mediaType" value="<?= $type ?>">
+              <input type="hidden" name="token" value="<?= $token ?>">
+              <button class="btn btn-outline-light library-remove" type="submit">Quitar</button>
+            </form>
+          </article>
+        <?php endforeach; ?>
+      </div>
+      <?php if ($pageCount > 1): ?>
+        <nav class="library-pagination" aria-label="Páginas de favoritos">
+          <?php if ($page > 1): ?><a class="btn btn-outline-light" href="<?= htmlspecialchars($libraryUrl(['pagina' => $page - 1])) ?>">Anterior</a><?php endif; ?>
+          <span><?= $offset + 1 ?>–<?= $offset + count($visible) ?> de <?= $total ?></span>
+          <?php if ($page < $pageCount): ?><a class="btn btn-outline-light" href="<?= htmlspecialchars($libraryUrl(['pagina' => $page + 1])) ?>">Siguiente</a><?php endif; ?>
+        </nav>
+      <?php endif; ?>
+      <?php
+      $genres = array_count_values(array_map('favoriteGenre', $library));
+      arsort($genres);
+      ?>
+      <details class="library-genres">
+        <summary>Resumen por género</summary>
+        <ul>
+          <?php foreach ($genres as $genre => $count): ?>
+            <li><span><?= htmlspecialchars($genre) ?></span><strong><?= $count ?> · <?= round($count * 100 / $total) ?> %</strong></li>
+          <?php endforeach; ?>
+        </ul>
+      </details>
+    <?php endif; ?>
+  <?php endif; ?>
+</main>
+<?php if ($userId): ?><script type="module" src="misfavoritos.js"></script><?php endif; ?>
 </body>
-
 </html>

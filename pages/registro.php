@@ -1,5 +1,5 @@
 <?php
-$servername = "localhost";
+$servername = "127.0.0.1";
 $username = "root";
 $password = "";
 $dbname = "pelispedialogin";
@@ -66,16 +66,16 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 <head>
   <meta charset="UTF-8" />
   <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
-  <link href="https://fonts.googleapis.com/css2?family=Bree+Serif&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/registro.css">
   <link rel="icon" href="../img/Icono.png">
   <title>Registrarse</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="../css/pedia.css">
 </head>
-<body>
-  <div class="container">
-    <div class="caja-registro">
+<body class="pedia-auth">
+  <main class="auth-layout"><div class="auth-art" aria-hidden="true"></div><div class="auth-content">
+    <div class="auth-card"><a class="pedia-brand" href="login.php"><span class="brand-mark" aria-hidden="true"></span>pedia<span>Trailers</span></a>
       <form method="post" action="<?php echo htmlspecialchars($_SERVER["PHP_SELF"]); ?>">
-        <br><h1>Registro</h1><br>
+        <h1>Registro</h1>
         <?php if (isset($error_message)) { ?>
           <script>
             window.addEventListener('DOMContentLoaded', function() {
@@ -84,10 +84,10 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
           </script>
         <?php } ?>
 
-        Nombre de usuario: <input type="text" name="username" autofocus><br>
-        Contraseña: <input type="password" name="password">
-        <input type="submit" value="Registrarse"> <br>
-        <br><p>¿Ya tienes una cuenta? <a href="login.php">Inicia sesión aquí</a></p>
+        <label for="auth-user">Usuario</label><input id="auth-user" type="text" name="username" autocomplete="username">
+        <label for="auth-password">Contraseña</label><input id="auth-password" type="password" name="password" autocomplete="new-password">
+        <button class="btn btn-primary auth-submit" type="submit">Registrarse</button>
+        <p>¿Ya tienes una cuenta? <a href="login.php">Inicia sesión aquí</a></p>
 
         <!-- Modal de Bootstrap para mostrar el mensaje de error -->
         <div class="modal fade" id="errorModal" tabindex="-1" role="dialog" aria-labelledby="errorModalLabel" aria-hidden="true">
@@ -132,5 +132,6 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
       </form>
     </div>
   </div>
+</main>
 </body>
 </html>

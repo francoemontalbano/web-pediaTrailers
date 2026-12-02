@@ -120,19 +120,24 @@ INSERT INTO `contraseñas` (`id`, `id_usuario`, `contraseña`) VALUES
 CREATE TABLE `favoritos` (
   `id` int(11) NOT NULL,
   `id_usuario` int(11) DEFAULT NULL,
-  `id_pelicula_api` int(11) DEFAULT NULL
+  `id_pelicula_api` int(11) DEFAULT NULL,
+  `genero` varchar(255) DEFAULT NULL,
+  `titulo` varchar(255) DEFAULT NULL,
+  `anio` smallint unsigned DEFAULT NULL,
+  `poster` varchar(255) DEFAULT NULL,
+  `guardado_en` datetime DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 --
 -- Volcado de datos para la tabla `favoritos`
 --
 
-INSERT INTO `favoritos` (`id`, `id_usuario`, `id_pelicula_api`) VALUES
-(150, 16, 9339),
-(156, 16, 670292),
-(163, 24, 872585),
-(174, 16, 1075794),
-(184, 30, 507089);
+INSERT INTO `favoritos` (`id`, `id_usuario`, `id_pelicula_api`, `guardado_en`) VALUES
+(150, 16, 9339, NULL),
+(156, 16, 670292, NULL),
+(163, 24, 872585, NULL),
+(174, 16, 1075794, NULL),
+(184, 30, 507089, NULL);
 
 -- --------------------------------------------------------
 
@@ -143,18 +148,23 @@ INSERT INTO `favoritos` (`id`, `id_usuario`, `id_pelicula_api`) VALUES
 CREATE TABLE `favoritos_series` (
   `id` int(11) NOT NULL,
   `id_usuario` int(11) DEFAULT NULL,
-  `id_serie_api` int(11) DEFAULT NULL
+  `id_serie_api` int(11) DEFAULT NULL,
+  `genero` varchar(255) DEFAULT NULL,
+  `titulo` varchar(255) DEFAULT NULL,
+  `anio` smallint unsigned DEFAULT NULL,
+  `poster` varchar(255) DEFAULT NULL,
+  `guardado_en` datetime DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 --
 -- Volcado de datos para la tabla `favoritos_series`
 --
 
-INSERT INTO `favoritos_series` (`id`, `id_usuario`, `id_serie_api`) VALUES
-(74, 16, 1429),
-(75, 16, 37854),
-(77, 16, 33907),
-(78, 16, 213895);
+INSERT INTO `favoritos_series` (`id`, `id_usuario`, `id_serie_api`, `guardado_en`) VALUES
+(74, 16, 1429, NULL),
+(75, 16, 37854, NULL),
+(77, 16, 33907, NULL),
+(78, 16, 213895, NULL);
 
 -- --------------------------------------------------------
 

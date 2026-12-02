@@ -1,78 +1,82 @@
-const apiKey = '5f4e3a08b9be2e852b443b4cb14f45f7';
+import { tmdb } from './catalogo.js';
+import { saveableCard, saveButton } from './guardar.js';
 
-const trendingMoviesUrl = `https://api.themoviedb.org/3/trending/movie/day?api_key=${apiKey}&language=es-ES&page=1`;
+const filters = document.querySelector('.catalog-filters');
+const grid = document.getElementById('movie-posters');
+const status = document.getElementById('catalog-status');
+const imageBase = 'https://image.tmdb.org/t/p/';
+const labels = { movie: 'Película', tv: 'Serie' };
 
-const trendingSeriesUrl = `https://api.themoviedb.org/3/trending/tv/day?api_key=${apiKey}&language=es-ES&page=1`;
+function detailUrl(item) {
+  return (item.media_type === 'movie' ? 'detalle-pelicula.php' : 'detalle-serie.php') + '?id=' + item.id;
+}
 
-// Realizo solicitudes a la API de themoviedb para tendencias de películas y series
-const fetchTrendingMovies = fetch(trendingMoviesUrl).then(response => response.json());
-const fetchTrendingSeries = fetch(trendingSeriesUrl).then(response => response.json());
+function showFeature(item) {
+  const art = document.getElementById('featured-art');
+  const backdrop = new Image();
+  backdrop.onload = () => { art.src = backdrop.src; };
+  backdrop.src = imageBase + 'w1280' + item.backdrop_path;
+  document.getElementById('featured-title').textContent = item.title || item.name;
+  const metadata = document.getElementById('featured-meta');
+  const year = (item.release_date || item.first_air_date || '').slice(0, 4);
+  metadata.textContent = [labels[item.media_type], year, item.vote_average ? '★ ' + item.vote_average.toFixed(1) : ''].filter(Boolean).join('  ·  ');
+  metadata.hidden = false;
+  const summary = document.getElementById('featured-summary');
+  summary.textContent = item.overview || '';
+  summary.hidden = !item.overview;
+  const link = document.getElementById('featured-link');
+  link.href = detailUrl(item);
+  link.textContent = 'Ver ficha y tráiler';
+  link.parentElement.append(saveButton(item.media_type, item));
+}
 
-// Espero a que ambas solicitudes se completen
-Promise.all([fetchTrendingMovies, fetchTrendingSeries])
-  .then(([trendingMoviesData, trendingSeriesData]) => {
-    const postersContainer = document.getElementById('movie-posters');
+function posterCard(item) {
+  const link = document.createElement('a');
+  link.className = 'poster-card';
+  link.href = detailUrl(item);
 
-    // Agrupo las tendencias de películas y series en grupos de 4
-    const groupedContent = [];
-    while (trendingMoviesData.results.length > 0 || trendingSeriesData.results.length > 0) {
-      const contentGroup = [];
-      for (let i = 0; i < 4; i++) {
-        if (trendingMoviesData.results.length > 0) {
-          contentGroup.push(trendingMoviesData.results.shift());
-        }
-        if (trendingSeriesData.results.length > 0) {
-          contentGroup.push(trendingSeriesData.results.shift());
-        }
-      }
-      groupedContent.push(contentGroup);
-    }
+  const cover = document.createElement('div');
+  cover.className = 'poster-cover';
+  if (item.poster_path) {
+    const image = document.createElement('img');
+    image.src = imageBase + 'w342' + item.poster_path;
+    image.alt = '';
+    image.loading = 'lazy';
+    cover.append(image);
+  }
 
-    // Recorro los grupos de tendencias de películas y series
-    groupedContent.forEach((group, groupIndex) => {
-      // Creo una fila para el grupo de tendencias de películas y series
-      const row = document.createElement('div');
-      row.className = groupIndex === 0 ? 'carousel-item active' : 'carousel-item';
-      const rowInner = document.createElement('div');
-      rowInner.className = 'row align-items-center'; // Alinea verticalmente los elementos de la fila
-      row.appendChild(rowInner);
+  const title = document.createElement('strong');
+  title.textContent = item.title || item.name;
+  const type = document.createElement('span');
+  type.textContent = labels[item.media_type];
+  link.append(cover, title, type);
+  return saveableCard(link, item.media_type, item);
+}
 
-      // Recorro las tendencias de películas y series del grupo
-      group.forEach(content => {
-        // Obtengo la URL de la imagen del contenido (película o serie)
-        const imageUrl = `https://image.tmdb.org/t/p/w500${content.poster_path}`;
+async function loadTrending(type) {
+  const data = await tmdb('trending/' + type + '/day');
+  return data.results.map(item => ({ ...item, media_type: type }));
+}
 
-        // Creo un elemento de imagen para mostrar la carátula
-        const image = document.createElement('img');
-        image.src = imageUrl;
-        image.alt = content.title || content.name;
+async function initCatalog() {
+  const results = await Promise.allSettled([loadTrending('movie'), loadTrending('tv')]);
+  const [movies, series] = results.map(result => result.status === 'fulfilled' ? result.value : []);
+  const items = Array.from({ length: Math.max(movies.length, series.length) }, (_, index) => [movies[index], series[index]])
+    .flat().filter(Boolean);
+  const featured = items.find(item => item.backdrop_path);
+  if (featured) showFeature(featured);
 
-        // Creo un elemento de enlace para el contenido
-        const link = document.createElement('a');
-        link.href = content.title
-          ? `detalle-pelicula.php?id=${content.id}`
-          : `detalle-serie.php?id=${content.id}`; 
-        link.className = 'col-md-3'; 
-        link.appendChild(image);
+  const buttons = [...filters.querySelectorAll('button')];
+  function render(filter) {
+    const visible = items.filter(item => filter === 'all' || item.media_type === filter);
+    grid.replaceChildren(...visible.map(posterCard));
+    status.hidden = visible.length > 0;
+    status.textContent = 'No se pudieron cargar las tendencias. Volvé a intentarlo en unos minutos.';
+    buttons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.filter === filter)));
+  }
 
-        // Agrego el enlace a la fila
-        rowInner.appendChild(link);
-      });
+  buttons.forEach(button => button.addEventListener('click', () => render(button.dataset.filter)));
+  render('all');
+}
 
-      // Agrego la fila al contenedor del carrusel
-      postersContainer.appendChild(row);
-    });
-
-    // Inicializo el carrusel de Bootstrap
-    $('.carousel').carousel({
-      interval: false, 
-    });
-
-    $('.carousel-control-prev').click(function () {
-      $('.carousel').carousel('prev');
-    });
-
-    $('.carousel-control-next').click(function () {
-      $('.carousel').carousel('next');
-    });
-  });
+initCatalog();
