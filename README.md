@@ -4,17 +4,17 @@ pediaTrailers es un proyecto que hice en el terciario para descubrir películas 
 
 ## Capturas
 
+### Inicio de sesión
+
+![Pantalla de ingreso de pediaTrailers con el formulario y el acceso como invitado](docs/capturas/inicio-sesion.jpg)
+
 ### Portada
 
-![Portada de pediaTrailers con una película destacada y las tendencias del día](docs/capturas/portada.jpg)
+![Inicio con el menú principal, una película destacada y las tendencias del día](docs/capturas/portada.jpg)
 
 ### Ficha de una película
 
 ![Ficha de Dune: Parte dos con sinopsis, tráiler y plataformas](docs/capturas/ficha.jpg)
-
-### Favoritos
-
-![Biblioteca de favoritos con portadas de películas y series de muestra](docs/capturas/favoritos.jpg)
 
 ## Qué podés hacer
 
