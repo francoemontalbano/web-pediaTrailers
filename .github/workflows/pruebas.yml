@@ -1,0 +1,55 @@
+name: Pruebas de pediaTrailers
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  recorrido:
+    name: Invitados, registro y favoritos
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Preparar una base vacía
+        run: |
+          docker network create pedia-test
+          docker run --detach --name pedia-db --network pedia-test \
+            -e MARIADB_ROOT_PASSWORD=solo-pruebas-root \
+            -e MARIADB_DATABASE=pelispedialogin_test \
+            -e MARIADB_USER=pedia_test -e MARIADB_PASSWORD=solo-pruebas \
+            -v "$PWD/pelispedialogin.sql:/docker-entrypoint-initdb.d/01-esquema.sql:ro" \
+            mariadb:10.11
+          timeout 60s bash -c 'until docker exec pedia-db healthcheck.sh --connect --innodb_initialized; do sleep 2; done'
+
+      - name: Iniciar pediaTrailers
+        run: |
+          docker build -t pediatrailers-test .
+          docker run --detach --name pedia-web --network pedia-test \
+            -p 127.0.0.1:8000:80 \
+            -e PEDIA_DB_HOST=pedia-db -e PEDIA_DB_NAME=pelispedialogin_test \
+            -e PEDIA_DB_USER=pedia_test -e PEDIA_DB_PASSWORD=solo-pruebas \
+            pediatrailers-test
+          curl --fail --silent --show-error --retry 10 --retry-all-errors --retry-delay 1 \
+            http://127.0.0.1:8000/pages/login.php --output /dev/null
+
+      - name: Probar el recorrido
+        run: |
+          docker exec pedia-web sh -c 'find /var/www/html/pages -name "*.php" -print0 | xargs -0 -n 1 php -l'
+          docker exec -i -e PEDIA_TEST_URL=http://127.0.0.1/pages pedia-web php < tests/recorrido.php
+
+      - name: Mostrar errores de arranque
+        if: failure()
+        run: |
+          docker logs pedia-db || true
+          docker logs pedia-web || true

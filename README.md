@@ -43,6 +43,16 @@ pediaTrailers es un proyecto que hice en el terciario para descubrir películas 
 
 Se probó con XAMPP, PHP **8.2.12** y MariaDB **10.4.32**. Para el catálogo, los tráilers y los recursos que se cargan desde CDN hace falta conexión a Internet. El proyecto se ejecuta directamente con PHP y el navegador, sin un paso de compilación.
 
+Con XAMPP instalado, abrí PowerShell en la carpeta del proyecto y ejecutá [iniciar.ps1](iniciar.ps1).
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\iniciar.ps1
+```
+
+El script arranca MariaDB si hace falta, importa el esquema solo si la base está vacía y abre pediaTrailers en el navegador. Si ya tenés el sitio abierto, reutiliza el servidor. Podés indicar otra carpeta de XAMPP con `-XamppRoot`, otro puerto con `-Port` o evitar que abra el navegador con `-NoBrowser`.
+
+### Configuración manual
+
 1. Instalá XAMPP y arrancá **MySQL** en su panel de control. El servicio aparece con ese nombre aunque el motor incluido es MariaDB. Para instalar XAMPP con WinGet, ejecutá este comando en PowerShell.
 
    ```powershell
@@ -70,11 +80,10 @@ Se probó con XAMPP, PHP **8.2.12** y MariaDB **10.4.32**. Para el catálogo, lo
 
 ### Demo con una base separada
 
-Si ya tenés la app en uso y querés probarla con una base limpia, creá una base llamada `pelispedialogin_demo` e importá [pelispedialogin.sql](pelispedialogin.sql) allí. Cambiá el nombre de la base en los comandos del paso 2 o elegí esa base en phpMyAdmin. Luego abrí otra ventana de PowerShell en la carpeta del proyecto y ejecutá lo siguiente.
+Si ya tenés la app en uso y querés probarla con una base separada, ejecutá el script con otro nombre de base y otro puerto. El script crea la base de la demo si todavía no existe.
 
 ```powershell
-$env:PEDIA_DB_NAME = 'pelispedialogin_demo'
-& C:\xampp\php\php.exe -c C:\xampp\php\php.ini -S 127.0.0.1:8001
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\iniciar.ps1 -Database pelispedialogin_demo -Port 8001
 ```
 
 Abrí `http://127.0.0.1:8001/pages/login.php` y elegí **Continuar como invitado**. Para probar Favoritos y comentarios, creá una cuenta en la demo.
@@ -94,3 +103,7 @@ El [Dockerfile](Dockerfile) prepara PHP y Apache para servir la app por el puert
 - [css/](css/) contiene los estilos. [pedia.css](css/pedia.css) reúne los estilos compartidos.
 - [img/](img/) contiene las imágenes locales.
 - [pelispedialogin.sql](pelispedialogin.sql) crea las tablas para una instalación limpia.
+
+## Pruebas
+
+[GitHub Actions](.github/workflows/pruebas.yml) prepara una base vacía y prueba el ingreso como invitado, el registro con confirmación de contraseña y las operaciones de guardar, quitar, deshacer y buscar favoritos. Las pruebas usan la app real y funcionan sin consultar TMDB.
