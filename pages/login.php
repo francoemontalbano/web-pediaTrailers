@@ -1,91 +1,45 @@
 <?php
 require_once __DIR__ . "/base.php";
-$conn = pediaDatabase();
 
-
+session_start();
+$_SESSION = [];
 if (isset($_COOKIE[PEDIA_GUEST_COOKIE])) {
-  setcookie(PEDIA_GUEST_COOKIE, '', time() - 3600, '/');
+    setcookie(PEDIA_GUEST_COOKIE, '', time() - 3600, '/');
 }
 
-// Iniciar sesión solo si no hay una sesión iniciada
-if (session_status() == PHP_SESSION_NONE) {
-    session_start();
+if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["iniciar_sesion_invitado"])) {
+    session_regenerate_id(true);
+    $guestId = uniqid('guest_', true);
+    $_SESSION = ['id_usuario' => $guestId, 'loggedin' => true];
+    setcookie(PEDIA_GUEST_COOKIE, $guestId, time() + 3600, '/');
+    header("Location: index.php");
+    exit;
 }
 
-// Limpiar y destruir la sesión al cargar la página de inicio de sesión
-session_unset();
-session_destroy();
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+    $username = is_string($_POST["username"] ?? null) ? $_POST["username"] : "";
+    $password = is_string($_POST["password"] ?? null) ? $_POST["password"] : "";
 
-// Proceso el formulario de inicio de sesión
-if ($_SERVER["REQUEST_METHOD"] == "POST") {
-    $username = $_POST["username"];
-    $password = $_POST["password"];
-
-    // Valido los campos del formulario
-    if (empty($username) || empty($password)) {
+    if ($username === "" || $password === "") {
         $error_message = "Por favor complete todos los campos.";
     } else {
-        // Busco el nombre de usuario en la base de datos
-        $check_user_query = "SELECT usuarios.id, contraseñas.contraseña FROM usuarios INNER JOIN contraseñas ON usuarios.id = contraseñas.id_usuario WHERE usuarios.nombre_usuario=?";
-        $stmt = $conn->prepare($check_user_query);
+        $conn = pediaDatabase();
+        $stmt = $conn->prepare("SELECT usuarios.id, contraseñas.contraseña FROM usuarios INNER JOIN contraseñas ON usuarios.id = contraseñas.id_usuario WHERE usuarios.nombre_usuario = ?");
         $stmt->bind_param("s", $username);
         $stmt->execute();
-        $user_result = $stmt->get_result();
-        if ($user_result->num_rows == 0) {
+        $user = $stmt->get_result()->fetch_assoc();
+
+        if (!$user) {
             $error_message = "El nombre de usuario no existe.";
+        } elseif (!password_verify($password, $user["contraseña"])) {
+            $error_message = "La contraseña es incorrecta.";
         } else {
-            // Verifico la contraseña del usuario
-            $user_row = $user_result->fetch_assoc();
-            if (password_verify($password, $user_row["contraseña"])) {
-                // Limpio cualquier sesión existente antes de iniciar una nueva
-                session_unset();
-                session_destroy();
-                session_start();
-
-                // Elimino la cookie de usuario invitado si existe
-                if (isset($_COOKIE[PEDIA_GUEST_COOKIE])) {
-                    unset($_COOKIE[PEDIA_GUEST_COOKIE]);
-                    setcookie(PEDIA_GUEST_COOKIE, null, -1, '/');
-                }
-
-                // Iniciar sesión y redirigir al inicio
-                $_SESSION["id_usuario"] = $user_row["id"];
-                $_SESSION["loggedin"] = true; // Variable para verificar inicio de sesión
-                header("Location: index.php");
-                exit();
-            } else {
-                $error_message = "La contraseña es incorrecta.";
-            }
+            session_regenerate_id(true);
+            $_SESSION = ['id_usuario' => $user["id"], 'loggedin' => true];
+            header("Location: index.php");
+            exit;
         }
     }
-}
-
-// Manejo el inicio de sesión como invitado
-if (isset($_POST["iniciar_sesion_invitado"])) {
-    // Limpio cualquier sesión existente antes de iniciar una nueva
-    session_unset();
-    session_destroy();
-    session_start();
-
-    // Eliminar la cookie de usuario invitado si existe
-    if (isset($_COOKIE[PEDIA_GUEST_COOKIE])) {
-        unset($_COOKIE[PEDIA_GUEST_COOKIE]);
-        setcookie(PEDIA_GUEST_COOKIE, null, -1, '/');
-    }
-
-    // Genero un identificador unico para el usuario invitado
-    $usuario_invitado_id = uniqid('guest_', true);
-
-    // Iniciar sesión como invitado
-    $_SESSION["id_usuario"] = $usuario_invitado_id;
-    $_SESSION["loggedin"] = true; // Variable para verificar inicio de sesión
-
-    // Establezco la cookie con el identificador del usuario invitado
-    setcookie(PEDIA_GUEST_COOKIE, $usuario_invitado_id, time() + 3600, "/");
-
-    // Redirigir al inicio
-    header("Location: index.php");
-    exit();
 }
 ?>
 <!DOCTYPE html>
