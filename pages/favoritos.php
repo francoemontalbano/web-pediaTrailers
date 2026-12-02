@@ -13,8 +13,15 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     // Obtengo el ID del usuario desde la sesión
     $userId = $_SESSION['id_usuario'];
 
+    // Verifico si el usuario actual es un usuario invitado
+    if (strpos($userId, 'guest_') !== false) {
+        echo json_encode(['success' => false, 'message' => 'Debe registrarse para usar esta función']);
+        exit;
+    }
+
+
     // Inserto la película en la tabla de favoritos solo si no existe previamente
-    $servername = "localhost";
+    $servername = "127.0.0.1";
     $username = "root";
     $password = "";
     $dbname = "pelispedialogin";
@@ -28,6 +35,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     // Utilizo cURL para la consulta a la API
     $curl = curl_init($apiUrl);
     curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
+    curl_setopt($curl, CURLOPT_CONNECTTIMEOUT, 2);
+    curl_setopt($curl, CURLOPT_TIMEOUT, 4);
     $apiResponse = curl_exec($curl);
 
     if ($apiResponse === false) {
@@ -54,12 +63,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             // La película ya está en favoritos, enviar una respuesta JSON de error
             echo json_encode(['success' => false, 'message' => 'La película ya está en favoritos']);
         } else {
-            // Verifico si el usuario actual es un usuario invitado
-            if (strpos($userId, 'guest_') !== false) {
-                echo json_encode(['success' => false, 'message' => 'Debe registrarse para usar esta función']);
-                exit;
-            }
-            
             // La película no está en favoritos, insertarla junto con el nombre del género
             $insertQuery = "INSERT INTO favoritos (id_usuario, id_pelicula_api, genero) VALUES (?, ?, ?)";
             $stmt = $conn->prepare($insertQuery);

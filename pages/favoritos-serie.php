@@ -13,7 +13,14 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     // Obtengo el ID del usuario desde la sesión
     $userId = $_SESSION['id_usuario'];
 
-    $servername = "localhost";
+    // Verifico si el usuario actual es un usuario invitado
+    if (strpos($userId, 'guest_') !== false) {
+        echo json_encode(['success' => false, 'message' => 'Debe registrarse para usar esta función']);
+        exit;
+    }
+
+
+    $servername = "127.0.0.1";
     $username = "root";
     $password = "";
     $dbname = "pelispedialogin";
@@ -27,6 +34,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     $ch = curl_init();
     curl_setopt($ch, CURLOPT_URL, $apiUrl);
     curl_setopt($ch, CURLOPT_RETURNTRANSFER, 1);
+    curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 2);
+    curl_setopt($ch, CURLOPT_TIMEOUT, 4);
     $apiResponse = curl_exec($ch);
     curl_close($ch);
 
@@ -48,12 +57,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             // La serie ya está en favoritos_series, enviar una respuesta JSON de error
             echo json_encode(['success' => false, 'message' => 'La serie ya está en favoritos']);
         } else {
-            // Verifico si el usuario actual es un usuario invitado
-            if (strpos($userId, 'guest_') !== false) {
-                echo json_encode(['success' => false, 'message' => 'Debe registrarse para usar esta función']);
-                exit;
-            }
-
             // La serie no está en favoritos_series, insertarla junto con el nombre del género
             $insertQuery = "INSERT INTO favoritos_series (id_usuario, id_serie_api, genero) VALUES (?, ?, ?)";
             $stmt = $conn->prepare($insertQuery);
