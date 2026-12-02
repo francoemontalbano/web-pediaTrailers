@@ -30,8 +30,7 @@ pediaTrailers es un proyecto que hice en el terciario para descubrir películas 
 | Herramienta | Para qué se usa |
 | --- | --- |
 | HTML, CSS y JavaScript | Pantallas adaptables, filtros, búsqueda con sugerencias y actualización de favoritos desde las tarjetas. JavaScript usa módulos nativos y la API Fetch. |
-| Bootstrap 4.5.2, jQuery y Popper.js | Componentes de interfaz y ventanas de inicio de sesión y registro. |
-| SweetAlert2 | Mensajes al enviar comentarios. |
+| Bootstrap 4.5.2 | Estilos base de botones, formularios y grillas. |
 | Google Fonts | Tipografías DM Sans y Outfit. |
 | PHP 8.2 | Páginas, sesiones, registro, contraseñas con hash y operaciones de la biblioteca. Usa las extensiones `mysqli`, `mbstring` y `curl`. |
 | MariaDB | Almacena usuarios, contraseñas, comentarios y favoritos. |
@@ -91,7 +90,7 @@ Abrí `http://127.0.0.1:8001/pages/login.php` y elegí **Continuar como invitado
 ### Configuración local
 
 - La app espera la base `pelispedialogin` en `127.0.0.1:3306`, con el usuario `root` y contraseña vacía, como en la configuración local de XAMPP usada en la prueba. Podés elegir otra base con `PEDIA_DB_NAME`.
-- Las consultas a TMDB usan la clave configurada en [catalogo.js](pages/catalogo.js). Si cambiás de clave, revisá también [resultados.php](pages/resultados.php), los scripts [detalle-pelicula.js](pages/detalle-pelicula.js) y [detalle-serie.js](pages/detalle-serie.js), y los archivos [favoritos.php](pages/favoritos.php) y [favoritos-serie.php](pages/favoritos-serie.php).
+- Las consultas a TMDB usan la clave configurada en [catalogo.js](pages/catalogo.js). Si cambiás de clave, revisá también [resultados.php](pages/resultados.php), [favoritos.php](pages/favoritos.php) y [favoritos-serie.php](pages/favoritos-serie.php).
 
 ### Alojamiento con Docker
 

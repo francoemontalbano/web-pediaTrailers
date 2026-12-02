@@ -28,7 +28,6 @@ if (isset($_COOKIE[PEDIA_GUEST_COOKIE])) {
   <title>Resultados</title>
   <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
   <link rel="icon" href="../img/Icono.png">
-  <script src="detalle-serie.js"></script>
   <link rel="stylesheet" href="../css/pedia.css">
 </head>
 <body class="pedia-app">

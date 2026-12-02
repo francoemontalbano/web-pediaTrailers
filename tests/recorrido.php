@@ -68,7 +68,7 @@ check($status === 200 && str_contains($page, 'Las contraseñas no coinciden.'), 
 check($status === 200 && str_contains($page, 'Por favor complete todos los campos.'), 'El registro debe rechazar la confirmación vacía');
 
 [$status, $page] = request($user, 'registro.php', $credentials + ['password_confirmation' => $password]);
-check($status === 200 && str_contains($page, "$('#successModal').modal('show')"), 'El registro debe aceptar contraseñas iguales');
+check($status === 200 && str_contains($page, 'id="registro-exitoso"'), 'El registro debe aceptar contraseñas iguales');
 [$status, , $location] = request($user, 'login.php', $credentials);
 check($status === 302 && str_ends_with($location, '/index.php'), 'La cuenta nueva debe poder iniciar sesión');
 echo "Registro e inicio de sesión correctos\n";

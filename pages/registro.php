@@ -43,12 +43,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         $hashed_password = password_hash($password, PASSWORD_DEFAULT);
         $stmt->bind_param("is", $id_usuario, $hashed_password);
         if ($stmt->execute() === TRUE) {
-          // Muestro el modal de registro exitoso
-          echo "<script>
-                  window.addEventListener('DOMContentLoaded', function() {
-                    $('#successModal').modal('show');
-                  });
-                </script>";
+          $registered = true;
         } else {
           $error_message = "Error al registrar al usuario.";
         }
@@ -67,51 +62,56 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
   <meta charset="UTF-8" />
   <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
   <link rel="icon" href="../img/Icono.png">
-  <title>Registrarse</title>
+  <title>Crear cuenta | pediaTrailers</title>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="stylesheet" href="../css/pedia.css">
 </head>
 <body class="pedia-auth">
-  <main class="auth-layout"><div class="auth-art" aria-hidden="true"></div><div class="auth-content">
-    <div class="auth-card"><a class="pedia-brand" href="login.php"><span class="brand-mark" aria-hidden="true"></span>pedia<span>Trailers</span></a>
-      <form method="post" action="<?php echo htmlspecialchars($_SERVER["PHP_SELF"]); ?>">
-        <h1>Registro</h1>
-        <?php if (isset($error_message)) { ?>
-          <p class="alert alert-danger" role="alert"><?= htmlspecialchars($error_message) ?></p>
-        <?php } ?>
-
-        <label for="auth-user">Usuario</label><input id="auth-user" type="text" name="username" autocomplete="username" value="<?= htmlspecialchars($_SERVER["REQUEST_METHOD"] === "POST" ? $username : "", ENT_QUOTES, "UTF-8") ?>" required>
-        <label for="auth-password">Contraseña</label><input id="auth-password" type="password" name="password" autocomplete="new-password" required>
-        <label for="auth-password-confirmation">Repetir contraseña</label><input id="auth-password-confirmation" type="password" name="password_confirmation" autocomplete="new-password" required>
-        <button class="btn btn-primary auth-submit" type="submit">Registrarse</button>
-        <p>¿Ya tienes una cuenta? <a href="login.php">Inicia sesión aquí</a></p>
-
-        <!-- Modal de Bootstrap para mostrar el mensaje de registro exitoso -->
-        <div class="modal fade" id="successModal" tabindex="-1" role="dialog" aria-labelledby="successModalLabel" aria-hidden="true">
-          <div class="modal-dialog" role="document">
-            <div class="modal-content">
-              <div class="modal-header">
-                <h5 class="modal-title" id="successModalLabel">Registro exitoso</h5>
-                <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar">
-                  <span aria-hidden="true">&times;</span>
-                </button>
+  <main class="auth-stage">
+    <div class="auth-visual" aria-hidden="true">
+      <img src="../img/cine-portada.jpg" alt="" fetchpriority="high">
+    </div>
+    <section class="auth-panel" aria-labelledby="register-title">
+      <a class="pedia-brand auth-brand" href="login.php"><span class="brand-mark" aria-hidden="true"></span>pedia<span>Trailers</span></a>
+      <?php if (!empty($registered)): ?>
+        <h1 id="register-title">Cuenta creada</h1>
+        <p id="registro-exitoso" class="auth-intro" role="status">Ya podés iniciar sesión con tu usuario y contraseña.</p>
+        <a class="btn btn-primary auth-submit" href="login.php">Iniciar sesión</a>
+      <?php else: ?>
+        <h1 id="register-title">Crear cuenta</h1>
+        <p class="auth-intro">Armá tu lista de favoritos y comentá tus películas y series.</p>
+        <form method="post" action="registro.php">
+          <?php if (isset($error_message)): ?>
+            <p class="auth-error" role="alert"><?= htmlspecialchars($error_message) ?></p>
+          <?php endif; ?>
+          <div class="auth-fields">
+            <div>
+              <label for="auth-user">Usuario</label>
+              <input id="auth-user" type="text" name="username" autocomplete="username" value="<?= htmlspecialchars($username ?? '') ?>" aria-describedby="user-hint" required>
+              <small class="auth-hint" id="user-hint">Al menos 6 letras.</small>
+            </div>
+            <div>
+              <label for="auth-password">Contraseña</label>
+              <div class="auth-password">
+                <input id="auth-password" type="password" name="password" autocomplete="new-password" aria-describedby="password-hint" required>
+                <button type="button" data-password-toggle aria-controls="auth-password" hidden>Mostrar</button>
               </div>
-              <div class="modal-body">
-                <p>Tu cuenta ha sido registrada exitosamente.</p>
-              </div>
-              <div class="modal-footer">
-                <a href="login.php" class="btn btn-primary">Iniciar sesión</a>
+              <small class="auth-hint" id="password-hint">Al menos 6 caracteres y un número.</small>
+            </div>
+            <div>
+              <label for="auth-password-confirmation">Repetir contraseña</label>
+              <div class="auth-password">
+                <input id="auth-password-confirmation" type="password" name="password_confirmation" autocomplete="new-password" required>
+                <button type="button" data-password-toggle aria-controls="auth-password-confirmation" hidden>Mostrar</button>
               </div>
             </div>
           </div>
-        </div>
-
-        <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/1.16.0/umd/popper.min.js"></script>
-        <script src="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
-      </form>
-    </div>
-  </div>
-</main>
+          <button class="btn btn-primary auth-submit" type="submit">Crear cuenta</button>
+        </form>
+        <p class="auth-switch">¿Ya tenés cuenta? <a href="login.php">Iniciá sesión</a></p>
+      <?php endif; ?>
+    </section>
+  </main>
+  <script src="contrasenas.js" defer></script>
 </body>
 </html>

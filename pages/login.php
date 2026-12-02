@@ -48,51 +48,42 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
   <meta charset="UTF-8" />
   <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
   <link rel="icon" href="../img/Icono.png">
-  <title>Iniciar sesión</title>
+  <title>Iniciar sesión | pediaTrailers</title>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="stylesheet" href="../css/pedia.css">
 </head>
 <body class="pedia-auth">
-  <main class="auth-layout"><div class="auth-art" aria-hidden="true"></div><div class="auth-content">
-    <div class="auth-card"><a class="pedia-brand" href="login.php"><span class="brand-mark" aria-hidden="true"></span>pedia<span>Trailers</span></a>
-    <form method="post" action="<?php echo htmlspecialchars($_SERVER["PHP_SELF"]); ?>">
-        <h1>Iniciar sesión</h1>
+  <main class="auth-stage">
+    <div class="auth-visual" aria-hidden="true">
+      <img src="../img/cine-portada.jpg" alt="" fetchpriority="high">
+    </div>
+    <section class="auth-panel" aria-labelledby="login-title">
+      <a class="pedia-brand auth-brand" href="login.php"><span class="brand-mark" aria-hidden="true"></span>pedia<span>Trailers</span></a>
+      <h1 id="login-title">Iniciar sesión</h1>
+      <p class="auth-intro">Guardá tus películas y series favoritas en un solo lugar.</p>
+      <form method="post" action="login.php">
         <?php if (isset($error_message)) { ?>
-          <script>
-            window.addEventListener('DOMContentLoaded', function() {
-              $('#errorModal').modal('show');
-            });
-          </script>
+          <p class="auth-error" role="alert"><?= htmlspecialchars($error_message) ?></p>
         <?php } ?>
-        <label for="auth-user">Usuario</label><input id="auth-user" type="text" name="username" autocomplete="username">
-        <label for="auth-password">Contraseña</label><input id="auth-password" type="password" name="password" autocomplete="current-password">
-        <button class="btn btn-primary auth-submit" type="submit">Iniciar sesión</button>
-        <button type="submit" class="btn btn-outline-light auth-guest" name="iniciar_sesion_invitado">Continuar como invitado</button>
-        <p>¿No tienes una cuenta? <a href="registro.php" class="guest-link">Regístrate aquí</a></p>
+        <div class="auth-fields">
+          <label for="auth-user">Usuario
+            <input id="auth-user" type="text" name="username" autocomplete="username" value="<?= htmlspecialchars($username ?? '') ?>" required>
+          </label>
+          <div>
+            <label for="auth-password">Contraseña</label>
+            <div class="auth-password">
+              <input id="auth-password" type="password" name="password" autocomplete="current-password" required>
+              <button type="button" data-password-toggle aria-controls="auth-password" hidden>Mostrar</button>
+            </div>
+          </div>
+        </div>
+        <button class="btn btn-primary auth-submit" type="submit">Ingresar</button>
+        <div class="auth-divider" aria-hidden="true"><span>o</span></div>
+        <button type="submit" class="btn btn-outline-light auth-guest" name="iniciar_sesion_invitado" formnovalidate>Continuar como invitado</button>
       </form>
-    </div>
-  </div>
-
+      <p class="auth-switch">¿Primera vez? <a href="registro.php">Creá una cuenta</a></p>
+    </section>
   </main>
-  <div class="modal fade" id="errorModal" tabindex="-1" role="dialog" aria-labelledby="errorModalLabel" aria-hidden="true">
-    <div class="modal-dialog" role="document">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h5 class="modal-title" id="errorModalLabel">Error de inicio de sesión</h5>
-          <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar">
-            <span aria-hidden="true">&times;</span>
-          </button>
-        </div>
-        <div class="modal-body">
-          <?php echo $error_message; ?>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/1.16.0/umd/popper.min.js"></script>
-  <script src="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
-
+  <script src="contrasenas.js" defer></script>
 </body>
 </html>
