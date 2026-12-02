@@ -13,12 +13,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     // Obtengo el ID del usuario desde la sesión
     $userId = $_SESSION['id_usuario'];
 
-    $servername = "127.0.0.1";
-    $username = "root";
-    $password = "";
-    $dbname = PEDIA_DB_NAME;
-
-    $conn = new mysqli($servername, $username, $password, $dbname);
+    $conn = pediaDatabase();
 
     // Consulto si la película ya está en favoritos
     $checkQuery = "SELECT id FROM favoritos WHERE id_usuario = ? AND id_pelicula_api = ?";

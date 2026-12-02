@@ -15,12 +15,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     $userId = $_SESSION['id_usuario'];
 
     // Conexión a la base de datos
-    $servername = "127.0.0.1";
-    $username = "root";
-    $password = "";
-    $dbname = PEDIA_DB_NAME;
-
-    $conn = new mysqli($servername, $username, $password, $dbname);
+    $conn = pediaDatabase();
 
     // Elimino la película de favoritos
     $deleteQuery = "DELETE FROM favoritos WHERE id_usuario = ? AND id_pelicula_api = ?";

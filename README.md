@@ -84,6 +84,10 @@ Abrí `http://127.0.0.1:8001/pages/login.php` y elegí **Continuar como invitado
 - La app espera la base `pelispedialogin` en `127.0.0.1:3306`, con el usuario `root` y contraseña vacía, como en la configuración local de XAMPP usada en la prueba. Podés elegir otra base con `PEDIA_DB_NAME`.
 - Las consultas a TMDB usan la clave configurada en [catalogo.js](pages/catalogo.js). Si cambiás de clave, revisá también [resultados.php](pages/resultados.php), los scripts [detalle-pelicula.js](pages/detalle-pelicula.js) y [detalle-serie.js](pages/detalle-serie.js), y los archivos [favoritos.php](pages/favoritos.php) y [favoritos-serie.php](pages/favoritos-serie.php).
 
+### Alojamiento con Docker
+
+El [Dockerfile](Dockerfile) prepara PHP y Apache para servir la app por el puerto 80. La base MariaDB se ejecuta aparte. Importá [pelispedialogin.sql](pelispedialogin.sql) una vez en una base vacía y configurá el servicio web con `PEDIA_DB_HOST`, `PEDIA_DB_PORT`, `PEDIA_DB_USER`, `PEDIA_DB_PASSWORD` y `PEDIA_DB_NAME`. Para una demo pública, usá una base independiente de la instalación local.
+
 ## Archivos principales
 
 - [pages/](pages/) contiene las pantallas y las operaciones del servidor.

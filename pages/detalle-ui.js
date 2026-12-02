@@ -1,6 +1,21 @@
 import { tmdb, titleOf, yearOf, element, showRequestError } from './catalogo.js';
 import { saveButton } from './guardar.js';
 
+export function renderComments(container, comments) {
+  if (!comments.length) {
+    container.replaceChildren(element('p', '', 'No hay comentarios.'));
+    return;
+  }
+  const format = new Intl.DateTimeFormat(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
+  container.replaceChildren(...comments.map(comment => {
+    const date = new Date(comment.fecha);
+    const byline = [Number.isNaN(date.getTime()) ? '' : format.format(date), comment.nombre_usuario].filter(Boolean).join(' - ');
+    const entry = element('div', 'comment');
+    entry.append(element('p', '', comment.comentario), element('span', '', byline));
+    return entry;
+  }));
+}
+
 export function showDetails(type, item) {
   const title = titleOf(item);
   document.querySelector('.detail-hero h1').textContent = title;

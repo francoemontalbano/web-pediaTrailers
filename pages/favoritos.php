@@ -22,12 +22,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
 
     // Inserto la película en la tabla de favoritos solo si no existe previamente
-    $servername = "127.0.0.1";
-    $username = "root";
-    $password = "";
-    $dbname = PEDIA_DB_NAME;
-
-    $conn = new mysqli($servername, $username, $password, $dbname);
+    $conn = pediaDatabase();
 
     // Obtengo información del género de la película desde la API de themoviedb
     $apiKey = '5f4e3a08b9be2e852b443b4cb14f45f7';

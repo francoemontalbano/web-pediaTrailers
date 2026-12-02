@@ -1,4 +1,4 @@
-import { showDetails, showDetailError } from './detalle-ui.js';
+import { showDetails, showDetailError, renderComments } from './detalle-ui.js';
 // Obtengo el ID del medio (película o serie) de la URL
 const urlParams = new URLSearchParams(window.location.search);
 const mediaId = urlParams.get('id');
@@ -10,37 +10,13 @@ const commentsContainer = document.getElementById('comments-container');
 const commentForm = document.getElementById('commentForm');
 // Obtengo la fecha actual
 const fecha = new Date().toISOString();
-function mostrarComentarios(comentarios) {
-  if (comentarios.length > 0) {
-    const comentariosHTML = comentarios.map(comment => {
-      const fecha = new Date(comment.fecha);
-      const options = { year: 'numeric', month: 'long', day: 'numeric' };
-      const fechaFormateada = fecha.toLocaleDateString(undefined, options);
-
-      return `
-        <div class="comment">
-          <p>${comment.comentario}</p>
-          <span>${fechaFormateada} - ${comment.nombre_usuario}</span>
-        </div>
-      `;
-    }).join('');
-
-    commentsContainer.innerHTML = comentariosHTML;
-  } else {
-    // Mostrar un mensaje indicando que no hay comentarios
-    commentsContainer.innerHTML = '<p>No hay comentarios.</p>';
-  }
-}
-
-
-
 // Función para cargar los comentarios al cargar la página
 async function cargarComentarios() {
   try {
     const response = await fetch(`obtener-comentarios.php?mediaId=${mediaId}`);
     if (response.status === 200) {
       const comentarios = await response.json();
-      mostrarComentarios(comentarios);
+      renderComments(commentsContainer, comentarios);
     } else {
       console.error('Error en la solicitud al servidor para obtener comentarios');
     }

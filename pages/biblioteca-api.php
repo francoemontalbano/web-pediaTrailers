@@ -17,8 +17,7 @@ if (($_SESSION['loggedin'] ?? false) !== true || !$userId) {
 }
 
 $tables = ['movie' => ['favoritos', 'id_pelicula_api'], 'tv' => ['favoritos_series', 'id_serie_api']];
-$db = new mysqli('127.0.0.1', 'root', '', PEDIA_DB_NAME);
-$db->set_charset('utf8mb4');
+$db = pediaDatabase();
 $_SESSION['favorite_token'] ??= bin2hex(random_bytes(32));
 $token = $_SESSION['favorite_token'];
 

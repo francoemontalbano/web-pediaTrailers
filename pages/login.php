@@ -1,10 +1,6 @@
 <?php
 require_once __DIR__ . "/base.php";
-$servername = "127.0.0.1";
-$username = "root";
-$password = "";
-$dbname = PEDIA_DB_NAME;
-$conn = new mysqli($servername, $username, $password, $dbname);
+$conn = pediaDatabase();
 
 
 if (isset($_COOKIE[PEDIA_GUEST_COOKIE])) {

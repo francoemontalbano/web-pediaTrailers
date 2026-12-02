@@ -19,12 +19,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     $fecha = $_POST['fecha'];
 
     
-    $servername = "127.0.0.1";
-    $username = "root";
-    $password = "";
-    $dbname = PEDIA_DB_NAME;
-
-    $conn = new mysqli($servername, $username, $password, $dbname);
+    $conn = pediaDatabase();
 
     // Verifico si el usuario actual es un usuario invitado
     if (strpos($userId, 'guest_') !== false) {
