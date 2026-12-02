@@ -7,12 +7,15 @@ $conn = new mysqli($servername, $username, $password, $dbname);
 
 // Proceso el formulario de registro
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
-  $username = $_POST["username"];
-  $password = $_POST["password"];
+  $username = is_string($_POST["username"] ?? null) ? $_POST["username"] : "";
+  $password = is_string($_POST["password"] ?? null) ? $_POST["password"] : "";
+  $password_confirmation = is_string($_POST["password_confirmation"] ?? null) ? $_POST["password_confirmation"] : "";
 
   // Valido los campos del formulario
-  if (empty($username) || empty($password)) {
+  if ($username === "" || $password === "" || $password_confirmation === "") {
     $error_message = "Por favor complete todos los campos.";
+  } elseif ($password !== $password_confirmation) {
+    $error_message = "Las contraseñas no coinciden.";
   } elseif (strlen($password) < 6 || !preg_match("/[0-9]/", $password)) {
     $error_message = "La contraseña debe tener al menos 6 caracteres y al menos 1 número.";
   } elseif (strlen($username) < 6) {
@@ -77,34 +80,14 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
       <form method="post" action="<?php echo htmlspecialchars($_SERVER["PHP_SELF"]); ?>">
         <h1>Registro</h1>
         <?php if (isset($error_message)) { ?>
-          <script>
-            window.addEventListener('DOMContentLoaded', function() {
-              $('#errorModal').modal('show');
-            });
-          </script>
+          <p class="alert alert-danger" role="alert"><?= htmlspecialchars($error_message) ?></p>
         <?php } ?>
 
-        <label for="auth-user">Usuario</label><input id="auth-user" type="text" name="username" autocomplete="username">
-        <label for="auth-password">Contraseña</label><input id="auth-password" type="password" name="password" autocomplete="new-password">
+        <label for="auth-user">Usuario</label><input id="auth-user" type="text" name="username" autocomplete="username" value="<?= htmlspecialchars($_SERVER["REQUEST_METHOD"] === "POST" ? $username : "", ENT_QUOTES, "UTF-8") ?>" required>
+        <label for="auth-password">Contraseña</label><input id="auth-password" type="password" name="password" autocomplete="new-password" required>
+        <label for="auth-password-confirmation">Repetir contraseña</label><input id="auth-password-confirmation" type="password" name="password_confirmation" autocomplete="new-password" required>
         <button class="btn btn-primary auth-submit" type="submit">Registrarse</button>
         <p>¿Ya tienes una cuenta? <a href="login.php">Inicia sesión aquí</a></p>
-
-        <!-- Modal de Bootstrap para mostrar el mensaje de error -->
-        <div class="modal fade" id="errorModal" tabindex="-1" role="dialog" aria-labelledby="errorModalLabel" aria-hidden="true">
-          <div class="modal-dialog" role="document">
-            <div class="modal-content">
-              <div class="modal-header">
-                <h5 class="modal-title" id="errorModalLabel">Error de registro</h5>
-                <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar">
-                  <span aria-hidden="true">&times;</span>
-                </button>
-              </div>
-              <div class="modal-body">
-                <p><?php echo $error_message; ?></p>
-              </div>
-            </div>
-          </div>
-        </div>
 
         <!-- Modal de Bootstrap para mostrar el mensaje de registro exitoso -->
         <div class="modal fade" id="successModal" tabindex="-1" role="dialog" aria-labelledby="successModalLabel" aria-hidden="true">
